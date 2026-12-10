@@ -394,21 +394,86 @@ async function api(action, params = {}) {
         }
       }
 
+            // ==========================================
+      // LOAD EVENT DETAILS
+      // ==========================================
+
       useEffect(() => {
         if (!activeEventId) return;
+
+        let cancelled = false;
+
+        setParticipants([]);
+        setDishes([]);
+        setShoppingItems([]);
+        setExpenses([]);
+
         async function loadEventDetails() {
-          const [{ data: parts }, { data: dishRows }, { data: shopRows }, { data: expRows }] = await Promise.all([
-            supabase.from('event_participants').select('*').eq('event_id', activeEventId).order('created_at'),
-            supabase.from('dishes').select('*').eq('event_id', activeEventId).order('created_at'),
-            supabase.from('shopping_items').select('*').eq('event_id', activeEventId).order('created_at'),
-            supabase.from('expenses').select('*, expense_splits(participant_id)').eq('event_id', activeEventId).order('created_at', { ascending: false }),
-          ]);
-          setParticipants(parts || []);
-          setDishes(dishRows || []);
-          setShoppingItems(shopRows || []);
-          setExpenses((expRows || []).map(e => ({ ...e, splitAmong: (e.expense_splits || []).map(s => s.participant_id) })));
+          try {
+            const [
+              eventResult,
+              participantsResult,
+              planningResult,
+            ] = await Promise.all([
+              api('get_event', {
+                event_id: activeEventId,
+              }),
+              api('list_participants', {
+                event_id: activeEventId,
+              }),
+              api('get_planning', {
+                event_id: activeEventId,
+                payload: {},
+              }),
+            ]);
+
+            if (cancelled) return;
+
+            const parts =
+              participantsResult.participants || [];
+
+            const dishRows =
+              planningResult.data?.dishes || [];
+
+            const shopRows =
+              planningResult.data?.shopping_items || [];
+
+            setParticipants(parts);
+            setDishes(dishRows);
+            setShoppingItems(shopRows);
+
+            setEvents(prev =>
+              prev.map(event =>
+                event.id === activeEventId
+                  ? {
+                      ...event,
+                      ...eventResult.event,
+                      my_role: eventResult.my_role,
+                      participantsCount:
+                        parts.filter(p => p.is_active).length,
+                      dishesCount: dishRows.length,
+                    }
+                  : event
+              )
+            );
+
+          } catch (error) {
+            if (!cancelled) {
+              setDbError(
+                'Не вдалося завантажити подію: ' +
+                error.message
+              );
+            }
+          }
         }
+
         loadEventDetails();
+
+        return () => {
+          cancelled = true;
+        };
+
+      }, [activeEventId]);
 
         const channel = supabase.channel(`event-${activeEventId}`)
           .on('postgres_changes', { event: '*', schema: 'public', table: 'events', filter: `id=eq.${activeEventId}` }, (p) => { if (p.new) setEvents(prev => prev.map(ev => (ev.id === activeEventId ? { ...ev, ...p.new } : ev))); })
@@ -435,55 +500,216 @@ async function api(action, params = {}) {
 
       const finishOnboarding = () => { localStorage.setItem('hulyai_onboarded', '1'); setShowOnboarding(false); };
 
+            // ==========================================
+      // CREATE EVENT
+      // ==========================================
+
       const handleCreateEvent = async () => {
-        if (!tgUser) return;
-        setCreatingEvent(true); setDbError(null);
-        const tpl = EVENT_THEMES[newEventType];
-        const inviteCode = generateInviteCode();
-        const iso = newEventDateIso ? new Date(newEventDateIso).toISOString() : tpl.defaultTargetIso;
-        const formattedDate = newEventDateIso ? new Date(newEventDateIso).toLocaleString('uk-UA', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : tpl.defaultDate;
+        if (!tgUser || creatingEvent) return;
 
-        const { data: created, error } = await supabase.from('events').insert({
-          invite_code: inviteCode, event_type: newEventType, title: newEventTitle.trim() || tpl.defaultTitle,
-          currency: newEventCurrency, date_time: formattedDate, target_iso: iso, location: tpl.defaultLocation,
-          dress_code: tpl.defaultDressCode, theme: tpl.defaultTheme, gift_concept: tpl.giftOptions[0].id, created_by: tgUser.telegram_id,
-        }).select().single();
+        setCreatingEvent(true);
+        setDbError(null);
 
-        if (error) {
-          setDbError(`Не вдалося створити вечірку: ${error.message}`);
-        } else if (created) {
-          await supabase.from('event_participants').insert({ event_id: created.id, telegram_id: tgUser.telegram_id, display_name: tgUser.first_name, weight: 1, color_id: 'mint' });
+        let createdId = null;
+
+        try {
+          const tpl = EVENT_THEMES[newEventType];
+
+          const iso = newEventDateIso
+            ? new Date(newEventDateIso).toISOString()
+            : tpl.defaultTargetIso;
+
+          const formattedDate = newEventDateIso
+            ? new Date(newEventDateIso).toLocaleString(
+                'uk-UA',
+                {
+                  day: 'numeric',
+                  month: 'short',
+                  hour: '2-digit',
+                  minute: '2-digit',
+                }
+              )
+            : tpl.defaultDate;
+
+          const result = await api('create_event', {
+            title: newEventTitle.trim() || tpl.defaultTitle,
+            event_type: newEventType,
+            currency: newEventCurrency,
+          });
+
+          const created = result.event;
+
+          if (!created?.id) {
+            throw new Error('Сервер не повернув створену подію');
+          }
+
+          createdId = created.id;
+
+          setShowCreateModal(false);
+          setNewEventTitle('');
+
+          await api('update_event', {
+            event_id: created.id,
+            updates: {
+              date_time: formattedDate,
+              target_iso: iso,
+              location: tpl.defaultLocation,
+              dress_code: tpl.defaultDressCode,
+              theme: tpl.defaultTheme,
+              gift_concept: tpl.giftOptions[0].id,
+            },
+          });
+
           await fetchUserEvents(tgUser.telegram_id, created.id);
-          setActiveTab('event'); setShowCreateModal(false); setNewEventTitle('');
+
+          setActiveTab('event');
+
+        } catch (error) {
+          if (createdId) {
+            setDbError(
+              'Подію створено, але не всі деталі вдалося завантажити: ' +
+              error.message
+            );
+
+            try {
+              await fetchUserEvents(tgUser.telegram_id);
+            } catch (_) {}
+          } else {
+            setDbError(
+              'Не вдалося створити вечірку: ' + error.message
+            );
+          }
+        } finally {
+          setCreatingEvent(false);
         }
-        setCreatingEvent(false);
       };
+
+            // ==========================================
+      // DELETE EVENT
+      // ==========================================
 
       const handleDeleteEvent = async () => {
-        if (!eventToDelete) return;
+        if (!eventToDelete || deletingEvent) return;
+
+        if (eventToDelete.my_role !== 'owner') {
+          setDbError(
+            'Видалити вечірку може лише її власник.'
+          );
+          setEventToDelete(null);
+          return;
+        }
+
         setDeletingEvent(true);
+        setDbError(null);
+
         const id = eventToDelete.id;
-        await Promise.all([
-          supabase.from('expenses').delete().eq('event_id', id),
-          supabase.from('shopping_items').delete().eq('event_id', id),
-          supabase.from('dishes').delete().eq('event_id', id),
-          supabase.from('event_participants').delete().eq('event_id', id),
-        ]);
-        await supabase.from('events').delete().eq('id', id);
-        setEvents(prev => prev.filter(e => e.id !== id));
-        setDeletingEvent(false);
-        setEventToDelete(null);
+
+        try {
+          await api('delete_event', {
+            event_id: id,
+          });
+
+          setEvents(prev =>
+            prev.filter(event => event.id !== id)
+          );
+
+          if (activeEventId === id) {
+            setActiveEventId(null);
+          }
+
+          setEventToDelete(null);
+
+        } catch (error) {
+          setDbError(
+            'Не вдалося видалити вечірку: ' +
+            error.message
+          );
+        } finally {
+          setDeletingEvent(false);
+        }
       };
+
+            // ==========================================
+      // UPDATE EVENT DETAILS
+      // ==========================================
 
       const updateEventField = async (field, value) => {
-        if (!activeEvent) return;
-        setEvents(prev => prev.map(ev => (ev.id === activeEvent.id ? { ...ev, [field]: value } : ev)));
-        await supabase.from('events').update({ [field]: value }).eq('id', activeEvent.id);
+        if (!activeEvent) return false;
+
+        if (
+          !['owner', 'coorganizer'].includes(
+            activeEvent.my_role
+          )
+        ) {
+          setDbError(
+            'Редагувати подію можуть лише організатори.'
+          );
+          return false;
+        }
+
+        if (field === 'currency') {
+          setDbError(
+            'Валюта обирається під час створення події.'
+          );
+          return false;
+        }
+
+        setDbError(null);
+
+        const eventId = activeEvent.id;
+
+        try {
+          await api('update_event', {
+            event_id: eventId,
+            updates: {
+              [field]: value,
+            },
+          });
+
+          setEvents(prev =>
+            prev.map(event =>
+              event.id === eventId
+                ? { ...event, [field]: value }
+                : event
+            )
+          );
+
+          return true;
+
+        } catch (error) {
+          setDbError(
+            'Не вдалося зберегти зміни: ' +
+            error.message
+          );
+
+          return false;
+        }
       };
 
-      const startEdit = (field, currentVal) => { setEditingField(field); setTempFieldValue(currentVal || ''); };
-      const saveEdit = async () => { if (editingField) { await updateEventField(editingField, tempFieldValue); setEditingField(null); } };
+      const startEdit = (field, currentVal) => {
+        if (
+          !activeEvent ||
+          !['owner', 'coorganizer'].includes(
+            activeEvent.my_role
+          )
+        ) return;
 
+        setEditingField(field);
+        setTempFieldValue(currentVal || '');
+      };
+
+      const saveEdit = async () => {
+        if (!editingField) return;
+
+        const saved = await updateEventField(
+          editingField,
+          tempFieldValue
+        );
+
+        if (saved) {
+          setEditingField(null);
+        }
+      };
       const handleAddGuest = async () => {
         if (!newGuestName.trim() || !activeEvent) return;
         await supabase.from('event_participants').insert({ event_id: activeEvent.id, display_name: newGuestName.trim(), weight: newGuestIsCouple ? 2 : 1, color_id: newGuestColor });
