@@ -1,0 +1,1062 @@
+<!doctype html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Гуляй!</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    * { -webkit-tap-highlight-color: transparent; }
+    body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="bg-[#F6F6F9] text-zinc-900 antialiased selection:bg-zinc-900 selection:text-white">
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useEffect, useMemo, useRef } = React;
+
+    const SUPABASE_URL = 'https://hbiwjnjwvnzmmcmkirje.supabase.co';
+    const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImhiaXdqbmp3dm56bW1jbWtpcmplIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY4OTk4NTEsImV4cCI6MjExMjQ3NTg1MX0.A171gr2uKAQDmjd_MBBIMd8KWDYz33YzZYH6tVi-dT8';
+    const BOT_USERNAME = 'hulyai_bot';
+    const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    function Icon({ name, size = 16, strokeWidth = 2, className = '' }) {
+      const ref = useRef(null);
+      useEffect(() => {
+        if (!ref.current || !window.lucide) return;
+        const iconDef = window.lucide.icons[name];
+        if (!iconDef) return;
+        const svg = window.lucide.createElement(iconDef);
+        svg.setAttribute('width', size);
+        svg.setAttribute('height', size);
+        svg.setAttribute('stroke-width', strokeWidth);
+        if (className) svg.setAttribute('class', className);
+        ref.current.innerHTML = '';
+        ref.current.appendChild(svg);
+      }, [name, size, strokeWidth, className]);
+      return <span ref={ref} className="inline-flex items-center justify-center shrink-0" />;
+    }
+
+    const PARTICIPANT_PALETTE = [
+      { id: 'mint', label: 'Мʼята', dot: 'bg-emerald-500', pill: 'bg-emerald-50 text-emerald-800 border-emerald-200', avatar: 'bg-emerald-100 text-emerald-800' },
+      { id: 'pink', label: 'Рожевий', dot: 'bg-pink-500', pill: 'bg-pink-50 text-pink-800 border-pink-200', avatar: 'bg-pink-100 text-pink-800' },
+      { id: 'violet', label: 'Лаванда', dot: 'bg-violet-500', pill: 'bg-violet-50 text-violet-800 border-violet-200', avatar: 'bg-violet-100 text-violet-800' },
+      { id: 'amber', label: 'Персик', dot: 'bg-amber-500', pill: 'bg-amber-50 text-amber-800 border-amber-200', avatar: 'bg-amber-100 text-amber-800' },
+      { id: 'sky', label: 'Небо', dot: 'bg-sky-500', pill: 'bg-sky-50 text-sky-800 border-sky-200', avatar: 'bg-sky-100 text-sky-800' },
+      { id: 'rose', label: 'Корал', dot: 'bg-rose-500', pill: 'bg-rose-50 text-rose-800 border-rose-200', avatar: 'bg-rose-100 text-rose-800' },
+    ];
+    const getColor = (colorId) => PARTICIPANT_PALETTE.find(c => c.id === colorId) || PARTICIPANT_PALETTE[0];
+
+    const EVENT_THEMES = {
+      new_year: {
+        id: 'new_year', label: 'Новий Рік', emoji: '🎄',
+        bgGradient: 'radial-gradient(circle at 12% 8%, rgba(212,241,255,0.9) 0%, transparent 48%), radial-gradient(circle at 88% 12%, rgba(232,222,255,0.85) 0%, transparent 45%), radial-gradient(circle at 50% 92%, rgba(217,249,198,0.65) 0%, transparent 55%), #F6F6F9',
+        cardAccent: 'bg-[#E2F6C5] text-zinc-900', badgeBg: 'bg-sky-100/80 text-sky-900',
+        defaultTitle: 'Новий Рік 2027', defaultDate: '31 гру 2026, 20:00', defaultTargetIso: '2026-12-31T20:00:00',
+        defaultLocation: 'Краків, вул. Флоріанська 14', defaultDressCode: 'Сяючий кежуал або светр з оленями', defaultTheme: 'Мандарини, ігристе та настільні ігри',
+        giftOptions: [
+          { id: 'dobbelspel', title: 'Dobbelspel (гра з кубиком)', desc: 'Кожен приносить 2 загорнуті подарунки, кидаємо кубик і перехоплюємо пакунки.' },
+          { id: 'secret_santa', title: 'Secret Santa', desc: 'Таємний обмін подарунками на фіксований бюджет.' },
+          { id: 'just_gifts', title: 'Просто подарунки', desc: 'Вільний обмін приємностями без правил.' },
+          { id: 'no_gifts', title: 'Без подарунків', desc: 'Найкращий подарунок — наша компанія і смачний стіл.' },
+        ],
+      },
+      birthday: {
+        id: 'birthday', label: 'День Народження', emoji: '🎂',
+        bgGradient: 'radial-gradient(circle at 15% 10%, rgba(255,224,212,0.92) 0%, transparent 50%), radial-gradient(circle at 88% 14%, rgba(252,218,243,0.88) 0%, transparent 48%), radial-gradient(circle at 50% 90%, rgba(254,243,199,0.7) 0%, transparent 55%), #F9F6F7',
+        cardAccent: 'bg-[#FFD6E8] text-zinc-900', badgeBg: 'bg-pink-100/80 text-pink-950',
+        defaultTitle: 'День Народження!', defaultDate: 'Субота, 19:00', defaultTargetIso: new Date(Date.now() + 14 * 86400000).toISOString(),
+        defaultLocation: 'Затишний лофт або улюблений бар', defaultDressCode: 'Святковий настрій і зручне взуття', defaultTheme: 'Тости, свічки на торті та улюблені треки',
+        giftOptions: [
+          { id: 'wishlist', title: 'Вішліст іменинника', desc: 'Обираємо подарунки зі списку бажань або скидаємось разом.' },
+          { id: 'group_gift', title: 'Спільний великий подарунок', desc: 'Скидаємось усі разом на одну омріяну річ.' },
+          { id: 'just_gifts', title: 'Сюрпризи на власний смак', desc: 'Кожен дарує те, що вважає за потрібне.' },
+          { id: 'no_gifts', title: 'Без подарунків', desc: 'Головне — прийти обійнятися і відсвяткувати разом.' },
+        ],
+      },
+    };
+
+    const UPCOMING_TYPES = [{ id: 'boardgames', label: 'Настолки', emoji: '🎲' }, { id: 'bbq', label: 'Шашлики', emoji: '🍢' }];
+    const CURRENCIES = { PLN: { code: 'PLN', symbol: 'zł' }, UAH: { code: 'UAH', symbol: '₴' } };
+
+    function BrandLogo({ size = 'md' }) {
+      const dims = size === 'lg' ? 'w-16 h-16 rounded-[22px]' : 'w-9 h-9 rounded-[12px]';
+      const starSize = size === 'lg' ? 30 : 17;
+      return (
+        <div className={`${dims} relative flex items-center justify-center shrink-0 shadow-sm border border-white/80 overflow-hidden`} style={{ background: 'linear-gradient(135deg, #FDE68A 0%, #FBCFE8 52%, #BAE6FD 100%)' }}>
+          <div className="absolute -top-2 -right-2 w-6 h-6 rounded-full bg-white/50 blur-[1px]" />
+          <div className="absolute -bottom-2 -left-2 w-6 h-6 rounded-full bg-lime-200/70 blur-[1px]" />
+          <svg width={starSize} height={starSize} viewBox="0 0 24 24" fill="none" className="relative z-10 text-zinc-900">
+            <path d="M12 2L14.4 9.6L22 12L14.4 14.4L12 22L9.6 14.4L2 12L9.6 9.6L12 2Z" fill="currentColor" />
+            <circle cx="19" cy="5" r="1.6" fill="#EC4899" /><circle cx="5.5" cy="18.5" r="1.3" fill="#0284C7" /><circle cx="18.5" cy="18" r="1.1" fill="#65A30D" />
+          </svg>
+        </div>
+      );
+    }
+
+    function ConfettiBurst({ active }) {
+      if (!active) return null;
+      const pieces = [
+        { left: '10%', bg: 'bg-pink-400', delay: '0ms', rot: 'rotate-12' }, { left: '22%', bg: 'bg-lime-400', delay: '60ms', rot: '-rotate-45' },
+        { left: '34%', bg: 'bg-sky-400', delay: '20ms', rot: 'rotate-45' }, { left: '48%', bg: 'bg-amber-400', delay: '90ms', rot: '-rotate-12' },
+        { left: '60%', bg: 'bg-violet-400', delay: '40ms', rot: 'rotate-45' }, { left: '72%', bg: 'bg-emerald-400', delay: '110ms', rot: '-rotate-45' },
+        { left: '84%', bg: 'bg-rose-400', delay: '30ms', rot: 'rotate-12' }, { left: '92%', bg: 'bg-yellow-400', delay: '75ms', rot: '-rotate-12' },
+      ];
+      return (
+        <div className="pointer-events-none fixed inset-x-0 top-12 z-50 h-44 overflow-hidden">
+          <style>{`@keyframes confettiDrop { 0% { transform: translateY(-10px) scale(0.7); opacity: 1; } 80% { opacity: 1; } 100% { transform: translateY(150px) rotate(220deg) scale(1); opacity: 0; } }`}</style>
+          {pieces.map((p, idx) => (
+            <span key={idx} style={{ left: p.left, animation: `confettiDrop 1.35s cubic-bezier(0.22,1,0.36,1) ${p.delay} forwards` }} className={`absolute top-0 w-2.5 h-3.5 rounded-sm ${p.bg} ${p.rot}`} />
+          ))}
+        </div>
+      );
+    }
+
+    function ThemeAmbientDecor({ eventType }) {
+      if (eventType === 'birthday') {
+        return (
+          <div className="pointer-events-none select-none overflow-hidden">
+            <div className="absolute top-3 right-4 opacity-20 text-pink-600 rotate-12"><Icon name="Cake" size={44} strokeWidth={1.5} /></div>
+            <div className="absolute top-28 left-2 opacity-15 text-amber-500 -rotate-12"><Icon name="PartyPopper" size={34} strokeWidth={1.5} /></div>
+            <div className="absolute top-12 right-24 opacity-20 text-fuchsia-500"><Icon name="Sparkles" size={20} /></div>
+          </div>
+        );
+      }
+      return (
+        <div className="pointer-events-none select-none overflow-hidden">
+          <div className="absolute top-2 right-4 opacity-20 text-emerald-700 rotate-6"><Icon name="TreePine" size={46} strokeWidth={1.5} /></div>
+          <div className="absolute top-24 left-2 opacity-20 text-sky-600 -rotate-12"><Icon name="Star" size={30} strokeWidth={1.5} /></div>
+          <div className="absolute top-12 right-24 opacity-25 text-indigo-500"><Icon name="Sparkles" size={20} /></div>
+        </div>
+      );
+    }
+
+    function generateInviteCode() {
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      let code = '';
+      for (let i = 0; i < 6; i++) code += chars[Math.floor(Math.random() * chars.length)];
+      return `GULYAI-${code}`;
+    }
+
+    function App() {
+      const [tgUser, setTgUser] = useState(null);
+      const [loading, setLoading] = useState(true);
+      const [dbError, setDbError] = useState(null);
+      const [showOnboarding, setShowOnboarding] = useState(() => !localStorage.getItem('hulyai_onboarded'));
+      const [events, setEvents] = useState([]);
+      const [activeEventId, setActiveEventId] = useState(null);
+      const [activeTab, setActiveTab] = useState('event');
+      const [nowTs, setNowTs] = useState(() => Date.now());
+
+      const [participants, setParticipants] = useState([]);
+      const [dishes, setDishes] = useState([]);
+      const [shoppingItems, setShoppingItems] = useState([]);
+      const [expenses, setExpenses] = useState([]);
+
+      const [showCreateModal, setShowCreateModal] = useState(false);
+      const [newEventType, setNewEventType] = useState('new_year');
+      const [newEventTitle, setNewEventTitle] = useState('');
+      const [newEventCurrency, setNewEventCurrency] = useState('PLN');
+      const [newEventDateIso, setNewEventDateIso] = useState('2026-12-31T20:00');
+      const [creatingEvent, setCreatingEvent] = useState(false);
+
+      const [editingField, setEditingField] = useState(null);
+      const [tempFieldValue, setTempFieldValue] = useState('');
+      const [newGuestName, setNewGuestName] = useState('');
+      const [newGuestIsCouple, setNewGuestIsCouple] = useState(false);
+      const [newGuestColor, setNewGuestColor] = useState('sky');
+      const [showAddGuest, setShowAddGuest] = useState(false);
+      const [showInviteModal, setShowInviteModal] = useState(false);
+      const [copiedLink, setCopiedLink] = useState(false);
+
+      const [showAddDish, setShowAddDish] = useState(false);
+      const [newDishName, setNewDishName] = useState('');
+      const [newDishResp, setNewDishResp] = useState('');
+      const [addingIngToDishId, setAddingIngToDishId] = useState(null);
+      const [newIngName, setNewIngName] = useState('');
+      const [newIngAmount, setNewIngAmount] = useState('');
+
+      const [selectedBasket, setSelectedBasket] = useState('all');
+      const [showAddDirectItem, setShowAddDirectItem] = useState(false);
+      const [directItemName, setDirectItemName] = useState('');
+      const [directItemAmount, setDirectItemAmount] = useState('');
+      const [directItemResp, setDirectItemResp] = useState('');
+
+      const [purchaseModalItem, setPurchaseModalItem] = useState(null);
+      const [purchasePrice, setPurchasePrice] = useState('');
+      const [purchasePayerId, setPurchasePayerId] = useState('');
+      const [purchaseSplitIds, setPurchaseSplitIds] = useState([]);
+      const [showSplitSelector, setShowSplitSelector] = useState(false);
+
+      const [showAddManualExpense, setShowAddManualExpense] = useState(false);
+      const [manualExpTitle, setManualExpTitle] = useState('');
+      const [manualExpAmount, setManualExpAmount] = useState('');
+      const [manualExpPayerId, setManualExpPayerId] = useState('');
+      const [manualExpSplitIds, setManualExpSplitIds] = useState([]);
+
+      const [showConfetti, setShowConfetti] = useState(false);
+      const prevSettledRef = useRef(false);
+
+      useEffect(() => {
+        const timer = setInterval(() => setNowTs(Date.now()), 60000);
+        return () => clearInterval(timer);
+      }, []);
+
+      useEffect(() => {
+        async function initApp() {
+          const tg = window.Telegram?.WebApp;
+          if (tg) { tg.ready(); tg.expand(); }
+
+          const webUser = tg?.initDataUnsafe?.user;
+          const startParam = tg?.initDataUnsafe?.start_param || new URLSearchParams(window.location.search).get('startapp');
+
+          let fallbackId = Number(localStorage.getItem('hulyai_demo_tg_id'));
+          if (!fallbackId) {
+            fallbackId = Math.floor(100000000 + Math.random() * 899999999);
+            localStorage.setItem('hulyai_demo_tg_id', String(fallbackId));
+          }
+
+          const currentUser = webUser
+            ? { telegram_id: webUser.id, first_name: webUser.first_name || 'Гість', username: webUser.username || null, avatar_url: webUser.photo_url || null }
+            : { telegram_id: fallbackId, first_name: 'Організатор', username: null, avatar_url: null };
+
+          setTgUser(currentUser);
+
+          const { error: profErr } = await supabase.from('profiles').upsert(currentUser, { onConflict: 'telegram_id' });
+          if (profErr) setDbError(`Помилка підключення до бази: ${profErr.message}`);
+
+          let joinedEventId = null;
+          if (startParam) {
+            const { data: invitedEvent } = await supabase.from('events').select('id').eq('invite_code', startParam.trim()).maybeSingle();
+            if (invitedEvent) {
+              joinedEventId = invitedEvent.id;
+              const { data: existingPart } = await supabase.from('event_participants').select('id').eq('event_id', invitedEvent.id).eq('telegram_id', currentUser.telegram_id).maybeSingle();
+              if (!existingPart) {
+                const randomColor = PARTICIPANT_PALETTE[Math.floor(Math.random() * PARTICIPANT_PALETTE.length)].id;
+                await supabase.from('event_participants').insert({ event_id: invitedEvent.id, telegram_id: currentUser.telegram_id, display_name: currentUser.first_name, weight: 1, color_id: randomColor });
+              }
+              setShowOnboarding(false);
+              localStorage.setItem('hulyai_onboarded', '1');
+            }
+          }
+
+          await fetchUserEvents(currentUser.telegram_id, joinedEventId);
+          setLoading(false);
+        }
+        initApp();
+      }, []);
+
+      async function fetchUserEvents(telegramId, autoOpenId = null) {
+        const { data: partRows } = await supabase.from('event_participants').select('event_id').eq('telegram_id', telegramId);
+        const partEventIds = (partRows || []).map(r => r.event_id);
+
+        let query = supabase.from('events').select('*').order('created_at', { ascending: false });
+        if (partEventIds.length > 0) query = query.or(`created_by.eq.${telegramId},id.in.(${partEventIds.join(',')})`);
+        else query = query.eq('created_by', telegramId);
+
+        const { data: userEvents } = await query;
+        const list = userEvents || [];
+
+        const enriched = await Promise.all(list.map(async (ev) => {
+          const [{ count: pCount }, { count: dCount }] = await Promise.all([
+            supabase.from('event_participants').select('*', { count: 'exact', head: true }).eq('event_id', ev.id),
+            supabase.from('dishes').select('*', { count: 'exact', head: true }).eq('event_id', ev.id),
+          ]);
+          return { ...ev, participantsCount: pCount || 0, dishesCount: dCount || 0 };
+        }));
+
+        setEvents(enriched);
+        if (autoOpenId) setActiveEventId(autoOpenId);
+      }
+
+      useEffect(() => {
+        if (!activeEventId) return;
+        async function loadEventDetails() {
+          const [{ data: parts }, { data: dishRows }, { data: shopRows }, { data: expRows }] = await Promise.all([
+            supabase.from('event_participants').select('*').eq('event_id', activeEventId).order('created_at'),
+            supabase.from('dishes').select('*').eq('event_id', activeEventId).order('created_at'),
+            supabase.from('shopping_items').select('*').eq('event_id', activeEventId).order('created_at'),
+            supabase.from('expenses').select('*, expense_splits(participant_id)').eq('event_id', activeEventId).order('created_at', { ascending: false }),
+          ]);
+          setParticipants(parts || []);
+          setDishes(dishRows || []);
+          setShoppingItems(shopRows || []);
+          setExpenses((expRows || []).map(e => ({ ...e, splitAmong: (e.expense_splits || []).map(s => s.participant_id) })));
+        }
+        loadEventDetails();
+
+        const channel = supabase.channel(`event-${activeEventId}`)
+          .on('postgres_changes', { event: '*', schema: 'public', table: 'events', filter: `id=eq.${activeEventId}` }, (p) => { if (p.new) setEvents(prev => prev.map(ev => (ev.id === activeEventId ? { ...ev, ...p.new } : ev))); })
+          .on('postgres_changes', { event: '*', schema: 'public', table: 'event_participants', filter: `event_id=eq.${activeEventId}` }, loadEventDetails)
+          .on('postgres_changes', { event: '*', schema: 'public', table: 'dishes', filter: `event_id=eq.${activeEventId}` }, loadEventDetails)
+          .on('postgres_changes', { event: '*', schema: 'public', table: 'shopping_items', filter: `event_id=eq.${activeEventId}` }, loadEventDetails)
+          .on('postgres_changes', { event: '*', schema: 'public', table: 'expenses', filter: `event_id=eq.${activeEventId}` }, loadEventDetails)
+          .subscribe();
+        return () => { supabase.removeChannel(channel); };
+      }, [activeEventId]);
+
+      const activeEvent = useMemo(() => events.find(e => e.id === activeEventId) || null, [events, activeEventId]);
+      const theme = EVENT_THEMES[activeEvent?.event_type] || EVENT_THEMES.new_year;
+      const currency = CURRENCIES[activeEvent?.currency] || CURRENCIES.PLN;
+
+      const countdownData = useMemo(() => {
+        const upcoming = events.map(e => ({ ...e, ts: e.target_iso ? new Date(e.target_iso).getTime() : 0 })).filter(e => e.ts > nowTs).sort((a, b) => a.ts - b.ts)[0];
+        if (!upcoming) return null;
+        const diffMs = upcoming.ts - nowTs;
+        const totalHours = Math.floor(diffMs / 3600000);
+        const totalDays = Math.floor(totalHours / 24);
+        return { event: upcoming, months: Math.floor(totalDays / 30), days: totalDays % 30, hours: totalHours % 24 };
+      }, [events, nowTs]);
+
+      const finishOnboarding = () => { localStorage.setItem('hulyai_onboarded', '1'); setShowOnboarding(false); };
+
+      const handleCreateEvent = async () => {
+        if (!tgUser) return;
+        setCreatingEvent(true); setDbError(null);
+        const tpl = EVENT_THEMES[newEventType];
+        const inviteCode = generateInviteCode();
+        const iso = newEventDateIso ? new Date(newEventDateIso).toISOString() : tpl.defaultTargetIso;
+        const formattedDate = newEventDateIso ? new Date(newEventDateIso).toLocaleString('uk-UA', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : tpl.defaultDate;
+
+        const { data: created, error } = await supabase.from('events').insert({
+          invite_code: inviteCode, event_type: newEventType, title: newEventTitle.trim() || tpl.defaultTitle,
+          currency: newEventCurrency, date_time: formattedDate, target_iso: iso, location: tpl.defaultLocation,
+          dress_code: tpl.defaultDressCode, theme: tpl.defaultTheme, gift_concept: tpl.giftOptions[0].id, created_by: tgUser.telegram_id,
+        }).select().single();
+
+        if (error) {
+          setDbError(`Не вдалося створити вечірку: ${error.message}`);
+        } else if (created) {
+          await supabase.from('event_participants').insert({ event_id: created.id, telegram_id: tgUser.telegram_id, display_name: tgUser.first_name, weight: 1, color_id: 'mint' });
+          await fetchUserEvents(tgUser.telegram_id, created.id);
+          setActiveTab('event'); setShowCreateModal(false); setNewEventTitle('');
+        }
+        setCreatingEvent(false);
+      };
+
+      const updateEventField = async (field, value) => {
+        if (!activeEvent) return;
+        setEvents(prev => prev.map(ev => (ev.id === activeEvent.id ? { ...ev, [field]: value } : ev)));
+        await supabase.from('events').update({ [field]: value }).eq('id', activeEvent.id);
+      };
+
+      const startEdit = (field, currentVal) => { setEditingField(field); setTempFieldValue(currentVal || ''); };
+      const saveEdit = async () => { if (editingField) { await updateEventField(editingField, tempFieldValue); setEditingField(null); } };
+
+      const handleAddGuest = async () => {
+        if (!newGuestName.trim() || !activeEvent) return;
+        await supabase.from('event_participants').insert({ event_id: activeEvent.id, display_name: newGuestName.trim(), weight: newGuestIsCouple ? 2 : 1, color_id: newGuestColor });
+        const nextIdx = (PARTICIPANT_PALETTE.findIndex(c => c.id === newGuestColor) + 1) % PARTICIPANT_PALETTE.length;
+        setNewGuestColor(PARTICIPANT_PALETTE[nextIdx].id); setNewGuestName(''); setNewGuestIsCouple(false); setShowAddGuest(false);
+      };
+
+      const removeParticipant = async (id) => { if (participants.length > 1) await supabase.from('event_participants').delete().eq('id', id); };
+
+      const handleAddDish = async () => {
+        if (!newDishName.trim() || !activeEvent) return;
+        await supabase.from('dishes').insert({ event_id: activeEvent.id, name: newDishName.trim(), responsible_participant_id: newDishResp || participants[0]?.id || null });
+        setNewDishName(''); setShowAddDish(false);
+      };
+
+      const handleAddIngredient = async (dish) => {
+        if (!newIngName.trim() || !activeEvent) return;
+        await supabase.from('shopping_items').insert({ event_id: activeEvent.id, dish_id: dish.id, responsible_participant_id: dish.responsible_participant_id, name: newIngName.trim(), amount: newIngAmount.trim() || '1 шт', is_bought: false });
+        setNewIngName(''); setNewIngAmount(''); setAddingIngToDishId(null);
+      };
+
+      const handleAddDirectItem = async () => {
+        if (!directItemName.trim() || !activeEvent) return;
+        const resp = directItemResp || (selectedBasket !== 'all' ? selectedBasket : participants[0]?.id) || null;
+        await supabase.from('shopping_items').insert({ event_id: activeEvent.id, dish_id: null, responsible_participant_id: resp, name: directItemName.trim(), amount: directItemAmount.trim() || '1 шт', is_bought: false });
+        setDirectItemName(''); setDirectItemAmount(''); setShowAddDirectItem(false);
+      };
+
+      const handleToggleShoppingItem = async (item) => {
+        if (item.is_bought) {
+          await supabase.from('shopping_items').update({ is_bought: false }).eq('id', item.id);
+          await supabase.from('expenses').delete().eq('shopping_item_id', item.id);
+        } else {
+          setPurchaseModalItem(item); setPurchasePrice('');
+          setPurchasePayerId(item.responsible_participant_id || participants[0]?.id || '');
+          setPurchaseSplitIds(participants.map(p => p.id)); setShowSplitSelector(false);
+        }
+      };
+
+      const confirmPurchase = async () => {
+        const numericPrice = parseFloat(purchasePrice.replace(',', '.'));
+        if (!purchaseModalItem || isNaN(numericPrice) || numericPrice <= 0 || purchaseSplitIds.length === 0 || !activeEvent) return;
+        await supabase.from('shopping_items').update({ is_bought: true }).eq('id', purchaseModalItem.id);
+        const { data: createdExp } = await supabase.from('expenses').insert({ event_id: activeEvent.id, shopping_item_id: purchaseModalItem.id, title: `${purchaseModalItem.name} (${purchaseModalItem.amount})`, amount: numericPrice, paid_by_participant_id: purchasePayerId }).select().single();
+        if (createdExp) await supabase.from('expense_splits').insert(purchaseSplitIds.map(pid => ({ expense_id: createdExp.id, participant_id: pid })));
+        setPurchaseModalItem(null);
+      };
+
+      const handleAddManualExpense = async () => {
+        const numericPrice = parseFloat(manualExpAmount.replace(',', '.'));
+        if (!manualExpTitle.trim() || isNaN(numericPrice) || numericPrice <= 0 || manualExpSplitIds.length === 0 || !activeEvent) return;
+        const { data: createdExp } = await supabase.from('expenses').insert({ event_id: activeEvent.id, shopping_item_id: null, title: manualExpTitle.trim(), amount: numericPrice, paid_by_participant_id: manualExpPayerId || participants[0]?.id }).select().single();
+        if (createdExp) await supabase.from('expense_splits').insert(manualExpSplitIds.map(pid => ({ expense_id: createdExp.id, participant_id: pid })));
+        setManualExpTitle(''); setManualExpAmount(''); setShowAddManualExpense(false);
+      };
+
+      const settlementsData = useMemo(() => {
+        const balances = {};
+        participants.forEach(p => { balances[p.id] = 0; });
+        let totalSpent = 0;
+        expenses.forEach(exp => {
+          totalSpent += Number(exp.amount);
+          if (balances[exp.paid_by_participant_id] !== undefined) balances[exp.paid_by_participant_id] += Number(exp.amount);
+          const validParticipants = participants.filter(p => (exp.splitAmong || []).includes(p.id));
+          const totalShares = validParticipants.reduce((sum, p) => sum + (p.weight || 1), 0);
+          if (totalShares > 0) {
+            const shareCost = Number(exp.amount) / totalShares;
+            validParticipants.forEach(p => { balances[p.id] -= shareCost * (p.weight || 1); });
+          }
+        });
+        const debtors = [], creditors = [];
+        Object.entries(balances).forEach(([id, bal]) => {
+          if (bal < -0.05) debtors.push({ id, amount: Math.abs(bal) });
+          else if (bal > 0.05) creditors.push({ id, amount: bal });
+        });
+        debtors.sort((a, b) => b.amount - a.amount); creditors.sort((a, b) => b.amount - a.amount);
+        const transactions = [];
+        let i = 0, j = 0;
+        while (i < debtors.length && j < creditors.length) {
+          const pay = Math.min(debtors[i].amount, creditors[j].amount);
+          if (pay > 0.05) transactions.push({ from: debtors[i].id, to: creditors[j].id, amount: Math.round(pay * 100) / 100 });
+          debtors[i].amount -= pay; creditors[j].amount -= pay;
+          if (debtors[i].amount < 0.05) i++;
+          if (creditors[j].amount < 0.05) j++;
+        }
+        return { totalSpent, balances, transactions };
+      }, [participants, expenses]);
+
+      useEffect(() => {
+        const isSettled = expenses.length > 0 && settlementsData.transactions.length === 0;
+        if (isSettled && !prevSettledRef.current && activeTab === 'expenses') {
+          setShowConfetti(true);
+          const t = setTimeout(() => setShowConfetti(false), 1800);
+          return () => clearTimeout(t);
+        }
+        prevSettledRef.current = isSettled;
+      }, [expenses.length, settlementsData.transactions.length, activeTab]);
+
+      const handleSettleTransaction = async (tx) => {
+        const fromP = participants.find(p => p.id === tx.from);
+        const toP = participants.find(p => p.id === tx.to);
+        if (!fromP || !toP || !activeEvent) return;
+        const { data: createdExp } = await supabase.from('expenses').insert({ event_id: activeEvent.id, shopping_item_id: null, title: `Переказ: ${fromP.display_name} → ${toP.display_name}`, amount: tx.amount, paid_by_participant_id: tx.from }).select().single();
+        if (createdExp) await supabase.from('expense_splits').insert({ expense_id: createdExp.id, participant_id: tx.to });
+      };
+
+      const getParticipant = (id) => participants.find(p => p.id === id) || { display_name: 'Учасник', weight: 1, color_id: 'mint' };
+      const getDishName = (dishId) => dishes.find(d => d.id === dishId)?.name;
+      const filteredShopping = useMemo(() => selectedBasket === 'all' ? shoppingItems : shoppingItems.filter(i => i.responsible_participant_id === selectedBasket), [shoppingItems, selectedBasket]);
+      const boughtCount = shoppingItems.filter(i => i.is_bought).length;
+      const readinessPct = shoppingItems.length ? Math.round((boughtCount / shoppingItems.length) * 100) : 0;
+
+      if (loading) return <div className="min-h-screen flex flex-col items-center justify-center bg-[#F6F6F9] text-zinc-800 gap-3"><BrandLogo size="lg" /><Icon name="Loader2" size={22} className="animate-spin text-zinc-400 mt-2" /></div>;
+
+      if (showOnboarding) {
+        return (
+          <div className="min-h-screen text-zinc-900 flex flex-col justify-between px-6 py-10 max-w-md mx-auto" style={{ background: 'radial-gradient(circle at 18% 12%, rgba(254,243,199,0.9) 0%, transparent 48%), radial-gradient(circle at 85% 18%, rgba(252,231,243,0.9) 0%, transparent 48%), radial-gradient(circle at 50% 90%, rgba(224,242,254,0.85) 0%, transparent 55%), #F8F8FA' }}>
+            <div className="pt-4">
+              <div className="flex items-center gap-3.5 mb-8">
+                <BrandLogo size="lg" />
+                <div><h1 className="text-[32px] font-bold tracking-tight leading-none text-zinc-900">Гуляй!</h1><p className="text-xs font-medium text-zinc-500 mt-1">Твій простір для спільних свят</p></div>
+              </div>
+              <h2 className="text-[28px] font-bold tracking-tight leading-[1.15] text-zinc-900 mb-3">Плануйте вечірки без табличок в Excel</h2>
+              <p className="text-sm text-zinc-600 leading-relaxed mb-7">Збирайте компанію, діліть меню та покупки за хвилину, а витрати рахуватимуться автоматично.</p>
+              <div className="space-y-3">
+                {[
+                  { icon: 'UtensilsCrossed', bg: 'bg-emerald-100 text-emerald-800', title: 'Меню та покупки', desc: 'Призначай страви й автоматично поповнюй список покупок' },
+                  { icon: 'Wallet', bg: 'bg-pink-100 text-pink-800', title: 'Трекер витрат', desc: 'Відмічай покупки й апка сама порахує, хто кому винен' },
+                  { icon: 'Users', bg: 'bg-amber-100 text-amber-800', title: 'Окремі компанії', desc: 'Запрошуй нових та старих друзів на кожну окрему вечірку' },
+                ].map((f, i) => (
+                  <div key={i} className="bg-white/85 backdrop-blur-md p-4 rounded-[24px] border border-white shadow-xs flex items-center gap-3.5">
+                    <div className={`w-11 h-11 rounded-2xl ${f.bg} flex items-center justify-center shrink-0`}><Icon name={f.icon} size={20} /></div>
+                    <div><div className="font-semibold text-sm text-zinc-900">{f.title}</div><div className="text-xs text-zinc-500 mt-0.5">{f.desc}</div></div>
+                  </div>
+                ))}
+              </div>
+            </div>
+            <button onClick={finishOnboarding} className="w-full mt-8 py-4 rounded-full bg-zinc-900 text-white font-semibold text-base shadow-lg shadow-zinc-900/15 flex items-center justify-center gap-2 active:scale-[0.98] transition-all">
+              <span>Почати планувати</span><Icon name="ArrowRight" size={18} />
+            </button>
+          </div>
+        );
+      }
+
+      if (!activeEvent) {
+        return (
+          <div className="min-h-screen text-zinc-900 pb-12 max-w-md mx-auto transition-all duration-500" style={{ background: 'radial-gradient(circle at 15% 10%, rgba(254,243,199,0.78) 0%, transparent 45%), radial-gradient(circle at 85% 15%, rgba(252,231,243,0.75) 0%, transparent 45%), radial-gradient(circle at 50% 90%, rgba(224,242,254,0.7) 0%, transparent 55%), #F7F7FA' }}>
+            <div className="px-5 pt-7 pb-4">
+              <div className="flex items-center justify-between mb-6">
+                <div className="flex items-center gap-3">
+                  <BrandLogo size="md" />
+                  <div><h1 className="text-[28px] font-bold tracking-tight text-zinc-900 leading-none">Гуляй!</h1><p className="text-xs text-zinc-500 font-medium mt-1">Спільне планування вечірок та подій</p></div>
+                </div>
+                <button onClick={() => setShowOnboarding(true)} className="w-9 h-9 rounded-full bg-white/80 border border-white shadow-xs flex items-center justify-center text-zinc-500 hover:text-zinc-900"><Icon name="HelpCircle" size={17} /></button>
+              </div>
+
+              {dbError && <div className="mb-4 p-3.5 rounded-2xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-medium">{dbError}</div>}
+
+              {countdownData ? (
+                <div className="rounded-[28px] p-5 mb-4 border border-white shadow-sm relative overflow-hidden" style={{ background: 'linear-gradient(135deg, rgba(255,255,255,0.92) 0%, rgba(254,243,199,0.75) 55%, rgba(252,231,243,0.8) 100%)' }}>
+                  <div className="flex items-center justify-between mb-3">
+                    <div className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-zinc-500"><Icon name="Clock" size={13} className="text-pink-500" /><span>До наступної вечірки залишилось</span></div>
+                    <span className="text-xs font-semibold text-zinc-700 bg-white/80 px-2.5 py-0.5 rounded-full">{EVENT_THEMES[countdownData.event.event_type]?.emoji} {countdownData.event.title}</span>
+                  </div>
+                  <div className="grid grid-cols-3 gap-2.5 text-center">
+                    {[{ v: countdownData.months, l: 'місяців' }, { v: countdownData.days, l: 'днів' }, { v: countdownData.hours, l: 'годин' }].map((c, idx) => (
+                      <div key={idx} className="bg-white/90 rounded-2xl py-2.5 px-2 border border-white"><div className="text-2xl font-bold text-zinc-900 leading-none">{c.v}</div><div className="text-[11px] font-medium text-zinc-500 mt-1">{c.l}</div></div>
+                    ))}
+                  </div>
+                </div>
+              ) : (
+                <div className="bg-white/80 rounded-[26px] p-4 mb-4 border border-white text-center"><div className="text-xs font-medium text-zinc-500">Поки немає запланованих подій з датою</div></div>
+              )}
+
+              <button onClick={() => { setNewEventType('new_year'); setNewEventTitle(''); setShowCreateModal(true); }} className="w-full py-4 px-5 rounded-[24px] bg-zinc-900 text-white font-semibold text-sm flex items-center justify-between shadow-lg shadow-zinc-900/15 active:scale-[0.98] transition-all mb-6">
+                <div className="flex items-center gap-3"><span className="w-8 h-8 rounded-full bg-white text-zinc-900 flex items-center justify-center"><Icon name="Plus" size={18} strokeWidth={2.5} /></span><span>Заплануй наступну вечірку</span></div>
+                <Icon name="ArrowRight" size={18} className="text-zinc-400" />
+              </button>
+
+              <div className="flex items-center justify-between px-1 mb-3"><h2 className="text-sm font-bold text-zinc-800">Усі вечірки</h2></div>
+
+              {events.length === 0 ? (
+                <div className="bg-white/75 rounded-[28px] p-7 text-center border border-white">
+                  <div className="text-3xl mb-2">✨</div>
+                  <div className="font-semibold text-sm text-zinc-800">Твій список вечірок порожній</div>
+                  <p className="text-xs text-zinc-500 mt-1">Натисни кнопку вище, щоб створити першу подію, або перейди за інвайт-лінком від друзів.</p>
+                </div>
+              ) : (
+                <div className="space-y-3.5">
+                  {events.map(ev => {
+                    const evTheme = EVENT_THEMES[ev.event_type] || EVENT_THEMES.new_year;
+                    const evCurr = CURRENCIES[ev.currency] || CURRENCIES.PLN;
+                    return (
+                      <button key={ev.id} onClick={() => { setActiveEventId(ev.id); setActiveTab('event'); setSelectedBasket('all'); }} className="w-full text-left bg-white/90 backdrop-blur-md hover:bg-white rounded-[28px] p-4 border border-white shadow-sm transition-all active:scale-[0.99] group">
+                        <div className="flex items-start justify-between gap-3 mb-3">
+                          <div className="flex items-center gap-3">
+                            <div className={`w-12 h-12 rounded-2xl ${evTheme.cardAccent} flex items-center justify-center text-2xl shrink-0`}>{evTheme.emoji}</div>
+                            <div>
+                              <div className="flex items-center gap-2"><span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${evTheme.badgeBg}`}>{evTheme.label}</span><span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-zinc-100 text-zinc-600">{evCurr.code}</span></div>
+                              <h3 className="font-bold text-base text-zinc-900 mt-1">{ev.title}</h3>
+                            </div>
+                          </div>
+                          <div className="w-8 h-8 rounded-full bg-zinc-100 group-hover:bg-zinc-900 group-hover:text-white flex items-center justify-center text-zinc-500 transition-colors shrink-0"><Icon name="ArrowRight" size={15} /></div>
+                        </div>
+                        <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-zinc-500 pt-2.5 border-t border-zinc-100">
+                          <span className="inline-flex items-center gap-1"><Icon name="Calendar" size={13} className="text-zinc-400" />{ev.date_time || 'Дата не вказана'}</span>
+                          <span className="inline-flex items-center gap-1"><Icon name="Users" size={13} className="text-zinc-400" />{ev.participantsCount} уч.</span>
+                          <span className="inline-flex items-center gap-1 ml-auto font-medium text-zinc-600"><Icon name="UtensilsCrossed" size={12} className="text-zinc-400" />{ev.dishesCount} страв</span>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+
+            {showCreateModal && (
+              <div className="fixed inset-0 z-50 bg-zinc-950/40 backdrop-blur-xs flex items-end sm:items-center justify-center p-4">
+                <div className="bg-white rounded-[32px] w-full max-w-md p-6 shadow-2xl max-h-[90vh] overflow-y-auto">
+                  <div className="flex items-center justify-between mb-4">
+                    <div><h3 className="font-bold text-lg text-zinc-900">Нова вечірка</h3><p className="text-xs text-zinc-500">Обери формат події — інтерфейс підлаштується</p></div>
+                    <button onClick={() => setShowCreateModal(false)} className="w-8 h-8 rounded-full bg-zinc-100 flex items-center justify-center text-zinc-500"><Icon name="X" size={16} /></button>
+                  </div>
+                  {dbError && <div className="mb-3 p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs">{dbError}</div>}
+                  <div className="mb-4">
+                    <label className="text-xs font-semibold text-zinc-500 block mb-2">Формат івенту</label>
+                    <div className="grid grid-cols-2 gap-2.5 mb-2">
+                      {Object.values(EVENT_THEMES).map(t => (
+                        <button key={t.id} type="button" onClick={() => setNewEventType(t.id)} className={`p-3.5 rounded-2xl border-2 text-left transition-all ${newEventType === t.id ? 'border-zinc-900 bg-zinc-900 text-white shadow-sm' : 'border-zinc-100 bg-zinc-50/80 text-zinc-800'}`}>
+                          <div className="text-2xl mb-1">{t.emoji}</div><div className="text-xs font-bold">{t.label}</div>
+                        </button>
+                      ))}
+                    </div>
+                    <div className="grid grid-cols-2 gap-2">
+                      {UPCOMING_TYPES.map(u => (
+                        <div key={u.id} className="px-3 py-2 rounded-xl bg-zinc-50 border border-zinc-100 flex items-center justify-between opacity-60">
+                          <span className="text-xs font-medium text-zinc-600">{u.emoji} {u.label}</span>
+                          <span className="text-[9px] font-bold uppercase tracking-wider bg-zinc-200/80 text-zinc-600 px-1.5 py-0.5 rounded-full">Скоро</span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                  <div className="mb-4">
+                    <label className="text-xs font-semibold text-zinc-500 block mb-1.5">Назва події</label>
+                    <input type="text" value={newEventTitle} onChange={e => setNewEventTitle(e.target.value)} placeholder={EVENT_THEMES[newEventType].defaultTitle} className="w-full px-4 py-3 rounded-2xl bg-zinc-100/80 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-zinc-900" />
+                  </div>
+                  <div className="grid grid-cols-2 gap-2.5 mb-5">
+                    <div>
+                      <label className="text-xs font-semibold text-zinc-500 block mb-1.5">Дата і час</label>
+                      <input type="datetime-local" value={newEventDateIso} onChange={e => setNewEventDateIso(e.target.value)} className="w-full px-3 py-2.5 rounded-2xl bg-zinc-100/80 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-zinc-900" />
+                    </div>
+                    <div>
+                      <label className="text-xs font-semibold text-zinc-500 block mb-1.5">Валюта витрат</label>
+                      <div className="flex gap-1.5">
+                        {Object.values(CURRENCIES).map(c => (
+                          <button key={c.code} type="button" onClick={() => setNewEventCurrency(c.code)} className={`flex-1 py-2.5 rounded-2xl text-xs font-bold border transition-all ${newEventCurrency === c.code ? 'bg-zinc-900 text-white border-zinc-900' : 'bg-zinc-50 text-zinc-700 border-zinc-200'}`}>{c.code} ({c.symbol})</button>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                  <button onClick={handleCreateEvent} disabled={creatingEvent} className="w-full py-3.5 rounded-full bg-zinc-900 text-white font-semibold text-sm shadow-lg shadow-zinc-900/15 active:scale-[0.98] transition-all flex items-center justify-center gap-2 disabled:opacity-60">
+                    {creatingEvent ? <Icon name="Loader2" size={16} className="animate-spin" /> : <span>Створити вечірку</span>}
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+        );
+      }
+
+      const inviteLink = `https://t.me/${BOT_USERNAME}/app?startapp=${activeEvent.invite_code}`;
+
+      return (
+        <div className="min-h-screen text-zinc-900 pb-28 max-w-md mx-auto relative transition-all duration-500" style={{ background: theme.bgGradient }}>
+          <ConfettiBurst active={showConfetti} />
+          <ThemeAmbientDecor eventType={activeEvent.event_type} />
+
+          <div className="px-5 pt-5 pb-3 relative z-10">
+            <div className="flex items-center justify-between gap-2 mb-3">
+              <button onClick={() => { setActiveEventId(null); if (tgUser) fetchUserEvents(tgUser.telegram_id); }} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/80 backdrop-blur-md border border-white text-xs font-semibold text-zinc-700 shadow-xs">
+                <Icon name="ArrowLeft" size={14} /><span>Усі вечірки</span>
+              </button>
+              <div className="flex items-center gap-2">
+                <div className="flex bg-white/80 backdrop-blur-md p-0.5 rounded-full border border-white shadow-xs">
+                  {Object.values(CURRENCIES).map(c => (
+                    <button key={c.code} onClick={() => updateEventField('currency', c.code)} className={`px-2.5 py-1 rounded-full text-[11px] font-bold transition-all ${activeEvent.currency === c.code ? 'bg-zinc-900 text-white' : 'text-zinc-500'}`}>{c.code}</button>
+                  ))}
+                </div>
+                <button onClick={() => { setCopiedLink(false); setShowInviteModal(true); }} className="w-8 h-8 rounded-full bg-zinc-900 text-white flex items-center justify-center shadow-sm"><Icon name="Share2" size={14} /></button>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2 mb-1">
+              <span className={`inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-0.5 rounded-full ${theme.badgeBg}`}>{theme.emoji} {theme.label}</span>
+            </div>
+
+            {editingField === 'title' ? (
+              <div className="flex items-center gap-2 mt-1">
+                <input autoFocus value={tempFieldValue} onChange={e => setTempFieldValue(e.target.value)} className="text-2xl font-bold tracking-tight bg-white/90 px-3 py-1 rounded-2xl w-full border border-zinc-200 focus:outline-none" />
+                <button onClick={saveEdit} className="p-2 bg-zinc-900 text-white rounded-full"><Icon name="Check" size={16} /></button>
+              </div>
+            ) : (
+              <div onClick={() => startEdit('title', activeEvent.title)} className="flex items-center gap-2 group cursor-pointer">
+                <h1 className="text-[26px] font-bold tracking-tight text-zinc-900 leading-tight">{activeEvent.title}</h1>
+                <Icon name="Pencil" size={14} className="text-zinc-400 opacity-0 group-hover:opacity-100 transition-opacity" />
+              </div>
+            )}
+          </div>
+
+          {activeTab === 'event' && (
+            <div className="px-4 space-y-3.5 relative z-10">
+              <div className="bg-zinc-900 text-white rounded-[28px] p-5 shadow-lg shadow-zinc-900/10 flex items-center justify-between">
+                <div>
+                  <div className="text-[11px] uppercase tracking-wider text-zinc-400 font-semibold">Готовність закупівель</div>
+                  <div className="text-xl font-bold mt-1">{boughtCount} з {shoppingItems.length} позицій</div>
+                  <div className="text-xs text-zinc-400 mt-1">Витрачено: <span className="text-white font-semibold">{settlementsData.totalSpent.toFixed(0)} {currency.symbol}</span></div>
+                </div>
+                <div className="relative w-16 h-16 flex items-center justify-center">
+                  <svg className="w-16 h-16 -rotate-90" viewBox="0 0 36 36">
+                    <path className="text-zinc-800" strokeWidth="3.5" stroke="currentColor" fill="none" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+                    <path className={activeEvent.event_type === 'birthday' ? 'text-pink-400' : 'text-[#C8F560]'} strokeDasharray={`${readinessPct}, 100`} strokeWidth="3.5" strokeLinecap="round" stroke="currentColor" fill="none" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+                  </svg>
+                  <span className="absolute text-xs font-bold">{readinessPct}%</span>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2.5">
+                {[
+                  { field: 'date_time', label: 'Коли', icon: 'Calendar', empty: 'Додати дату...' },
+                  { field: 'location', label: 'Локація', icon: 'MapPin', empty: 'Додати адресу...' },
+                ].map(box => (
+                  <div key={box.field} className="bg-white/85 backdrop-blur-md rounded-[24px] p-3.5 border border-white">
+                    <div className="flex items-center gap-1.5 text-zinc-400 text-[11px] font-semibold mb-1.5"><Icon name={box.icon} size={13} className="text-zinc-700" /><span>{box.label}</span></div>
+                    {editingField === box.field ? (
+                      <div className="flex items-center gap-1"><input autoFocus value={tempFieldValue} onChange={e => setTempFieldValue(e.target.value)} className="text-xs font-semibold bg-zinc-100 rounded-lg px-2 py-1 w-full" /><button onClick={saveEdit} className="p-1 bg-zinc-900 text-white rounded-md"><Icon name="Check" size={12} /></button></div>
+                    ) : (
+                      <div onClick={() => startEdit(box.field, activeEvent[box.field])} className="text-xs font-semibold text-zinc-900 cursor-pointer leading-snug">{activeEvent[box.field] || box.empty}</div>
+                    )}
+                  </div>
+                ))}
+              </div>
+
+              <div className="bg-white/85 backdrop-blur-md rounded-[26px] p-4 border border-white space-y-3">
+                {[{ key: 'dress_code', label: 'Дрес-код', icon: 'Shirt', placeholder: 'Додати дрес-код...' }, { key: 'theme', label: 'Вайб / Тема', icon: 'Flame', placeholder: 'Додати тему вечірки...' }].map(({ key, label, icon, placeholder }) => (
+                  <div key={key} className="flex items-start gap-3">
+                    <div className="w-8 h-8 rounded-xl bg-zinc-100 flex items-center justify-center text-zinc-700 shrink-0 mt-0.5"><Icon name={icon} size={15} /></div>
+                    <div className="flex-1 min-w-0">
+                      <div className="text-[11px] font-semibold text-zinc-400">{label}</div>
+                      {editingField === key ? (
+                        <div className="flex items-center gap-1.5 mt-1"><input autoFocus value={tempFieldValue} onChange={e => setTempFieldValue(e.target.value)} className="text-sm font-medium bg-zinc-100 rounded-xl px-2.5 py-1 w-full" /><button onClick={saveEdit} className="p-1.5 bg-zinc-900 text-white rounded-xl"><Icon name="Check" size={14} /></button></div>
+                      ) : (
+                        <div onClick={() => startEdit(key, activeEvent[key])} className="text-sm font-medium text-zinc-800 mt-0.5 cursor-pointer">{activeEvent[key] || <span className="text-zinc-400">{placeholder}</span>}</div>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              <div className="bg-white/85 backdrop-blur-md rounded-[26px] p-4 border border-white">
+                <div className="flex items-center gap-2 text-xs font-bold text-zinc-800 mb-3"><Icon name="Gift" size={15} /><span>Формат подарунків</span></div>
+                <div className="grid grid-cols-2 gap-2">
+                  {theme.giftOptions.map(opt => (
+                    <button key={opt.id} onClick={() => updateEventField('gift_concept', opt.id)} className={`text-left px-3.5 py-2.5 rounded-2xl text-xs font-semibold transition-all border ${activeEvent.gift_concept === opt.id ? 'bg-zinc-900 text-white border-zinc-900' : 'bg-zinc-50/90 text-zinc-700 border-zinc-200/70'}`}>{opt.title}</button>
+                  ))}
+                </div>
+                <p className="text-xs text-zinc-500 mt-3 leading-relaxed bg-zinc-50/80 p-3 rounded-2xl">{theme.giftOptions.find(o => o.id === activeEvent.gift_concept)?.desc}</p>
+              </div>
+
+              <div className="bg-white/85 backdrop-blur-md rounded-[26px] p-4 border border-white">
+                <div className="flex items-center justify-between mb-3">
+                  <div className="flex items-center gap-2 text-xs font-bold text-zinc-800"><Icon name="Users" size={15} /><span>Хто буде ({participants.reduce((s, p) => s + (p.weight || 1), 0)})</span></div>
+                  <button onClick={() => setShowAddGuest(!showAddGuest)} className="text-xs font-semibold px-3 py-1.5 rounded-full bg-zinc-900 text-white flex items-center gap-1"><Icon name="Plus" size={13} /> Додати</button>
+                </div>
+                {showAddGuest && (
+                  <div className="mb-3 p-3.5 rounded-2xl bg-zinc-50 border border-zinc-200/80 space-y-2.5">
+                    <input type="text" placeholder="Імʼя або пара (напр. Оля + Ігор)" value={newGuestName} onChange={e => setNewGuestName(e.target.value)} className="w-full text-sm bg-white px-3.5 py-2 rounded-xl border border-zinc-200 focus:outline-none" />
+                    <div className="flex items-center gap-1.5">
+                      <span className="text-[11px] text-zinc-500 mr-1">Колір:</span>
+                      {PARTICIPANT_PALETTE.map(c => <button key={c.id} type="button" onClick={() => setNewGuestColor(c.id)} className={`w-6 h-6 rounded-full ${c.dot} ${newGuestColor === c.id ? 'scale-110 ring-2 ring-offset-2 ring-zinc-900' : 'opacity-65'}`} />)}
+                    </div>
+                    <div className="flex items-center justify-between pt-1">
+                      <label className="flex items-center gap-2 text-xs font-medium text-zinc-700 cursor-pointer"><input type="checkbox" checked={newGuestIsCouple} onChange={e => setNewGuestIsCouple(e.target.checked)} className="rounded accent-zinc-900 w-4 h-4" /><span>Рахувати як пару (×2)</span></label>
+                      <button onClick={handleAddGuest} className="px-4 py-1.5 bg-zinc-900 text-white text-xs font-semibold rounded-full">Зберегти</button>
+                    </div>
+                  </div>
+                )}
+                <div className="space-y-2">
+                  {participants.map(p => {
+                    const col = getColor(p.color_id);
+                    return (
+                      <div key={p.id} className="flex items-center justify-between py-2 px-3 rounded-2xl bg-zinc-50/80">
+                        <div className="flex items-center gap-2.5">
+                          <div className={`w-8 h-8 rounded-full ${col.avatar} flex items-center justify-center text-xs font-bold relative`}>{p.display_name.slice(0, 1).toUpperCase()}<span className={`absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full border-2 border-white ${col.dot}`} /></div>
+                          <div>
+                            <div className="text-sm font-semibold text-zinc-900 flex items-center gap-1.5"><span>{p.display_name}</span>{p.weight === 2 && <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-zinc-900 text-white">пара ×2</span>}</div>
+                            <div className="text-[11px] text-zinc-400">{p.telegram_id ? 'У Telegram' : 'Додано вручну'}</div>
+                          </div>
+                        </div>
+                        {participants.length > 1 && <button onClick={() => removeParticipant(p.id)} className="text-zinc-300 hover:text-rose-500 p-1"><Icon name="X" size={14} /></button>}
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {activeTab === 'menu' && (
+            <div className="px-4 space-y-3.5 relative z-10">
+              <div className="flex items-center justify-between px-1">
+                <div><h2 className="font-bold text-base text-zinc-900">Святкове меню</h2><p className="text-xs text-zinc-500">Інгредієнти одразу летять у кошик кухаря</p></div>
+                <button onClick={() => { setNewDishResp(participants[0]?.id || ''); setShowAddDish(!showAddDish); }} className="px-4 py-2 rounded-full bg-zinc-900 text-white text-xs font-semibold flex items-center gap-1.5"><Icon name="Plus" size={14} /> Страва</button>
+              </div>
+              {showAddDish && (
+                <div className="bg-white rounded-[26px] p-4 border border-white shadow-md space-y-3">
+                  <input type="text" placeholder="Назва страви (напр. Шуба або Брускети)" value={newDishName} onChange={e => setNewDishName(e.target.value)} className="w-full text-sm font-medium bg-zinc-100/80 px-3.5 py-2.5 rounded-2xl focus:outline-none" />
+                  <div className="flex items-center gap-2">
+                    <span className="text-xs text-zinc-500 shrink-0 font-medium">Хто готує:</span>
+                    <select value={newDishResp} onChange={e => setNewDishResp(e.target.value)} className="flex-1 text-xs font-semibold bg-zinc-100/80 px-3 py-2 rounded-xl focus:outline-none">{participants.map(p => <option key={p.id} value={p.id}>{p.display_name}</option>)}</select>
+                    <button onClick={handleAddDish} className="px-4 py-2 bg-zinc-900 text-white text-xs font-semibold rounded-full">Додати</button>
+                  </div>
+                </div>
+              )}
+              {dishes.length === 0 ? (
+                <div className="bg-white/80 rounded-[26px] p-6 text-center border border-white"><div className="text-2xl mb-1.5">🍽️</div><div className="text-sm font-semibold text-zinc-800">Меню ще порожнє</div><p className="text-xs text-zinc-500 mt-1">Додай першу страву і признач відповідального, щоб сформувати список покупок.</p></div>
+              ) : (
+                dishes.map(dish => {
+                  const chef = getParticipant(dish.responsible_participant_id);
+                  const chefColor = getColor(chef.color_id);
+                  const dishIngredients = shoppingItems.filter(i => i.dish_id === dish.id);
+                  return (
+                    <div key={dish.id} className="bg-white/85 backdrop-blur-md rounded-[26px] p-4 border border-white">
+                      <div className="flex items-start justify-between gap-2 mb-3">
+                        <div>
+                          <h3 className="font-bold text-base text-zinc-900">{dish.name}</h3>
+                          <div className="flex items-center gap-1.5 mt-1.5">
+                            <span className="text-[11px] text-zinc-400">Готує:</span>
+                            <select value={dish.responsible_participant_id || ''} onChange={async (e) => { const r = e.target.value; await supabase.from('dishes').update({ responsible_participant_id: r }).eq('id', dish.id); await supabase.from('shopping_items').update({ responsible_participant_id: r }).eq('dish_id', dish.id); }} className={`text-xs font-semibold px-2.5 py-0.5 rounded-full border cursor-pointer focus:outline-none ${chefColor.pill}`}>
+                              {participants.map(p => <option key={p.id} value={p.id}>{p.display_name}</option>)}
+                            </select>
+                          </div>
+                        </div>
+                        <button onClick={async () => { await supabase.from('dishes').delete().eq('id', dish.id); }} className="text-zinc-300 hover:text-rose-500 p-1"><Icon name="Trash2" size={15} /></button>
+                      </div>
+                      <div className="space-y-1.5 pt-2.5 border-t border-zinc-100">
+                        {dishIngredients.map(ing => (
+                          <div key={ing.id} className="flex items-center justify-between text-xs py-1.5 px-2.5 rounded-xl bg-zinc-50/90">
+                            <div className="flex items-center gap-2"><span className={`w-2 h-2 rounded-full ${ing.is_bought ? 'bg-emerald-500' : chefColor.dot}`} /><span className={ing.is_bought ? 'line-through text-zinc-400' : 'text-zinc-800 font-medium'}>{ing.name}</span></div>
+                            <div className="flex items-center gap-2"><span className="text-zinc-500 font-semibold">{ing.amount}</span><button onClick={async () => { await supabase.from('shopping_items').delete().eq('id', ing.id); }} className="text-zinc-300 hover:text-rose-500"><Icon name="X" size={13} /></button></div>
+                          </div>
+                        ))}
+                        {addingIngToDishId === dish.id ? (
+                          <div className="flex items-center gap-1.5 pt-1.5">
+                            <input autoFocus placeholder="Продукт" value={newIngName} onChange={e => setNewIngName(e.target.value)} className="flex-1 text-xs bg-zinc-100 px-3 py-2 rounded-xl focus:outline-none" />
+                            <input placeholder="К-сть" value={newIngAmount} onChange={e => setNewIngAmount(e.target.value)} className="w-20 text-xs bg-zinc-100 px-2.5 py-2 rounded-xl focus:outline-none" />
+                            <button onClick={() => handleAddIngredient(dish)} className="p-2 bg-zinc-900 text-white rounded-xl"><Icon name="Check" size={14} /></button>
+                          </div>
+                        ) : (
+                          <button onClick={() => { setAddingIngToDishId(dish.id); setNewIngName(''); setNewIngAmount(''); }} className="text-xs font-semibold text-zinc-600 hover:text-zinc-900 flex items-center gap-1 pt-1.5"><Icon name="Plus" size={14} /> Додати інгредієнт</button>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })
+              )}
+            </div>
+          )}
+
+          {activeTab === 'shopping' && (
+            <div className="px-4 space-y-3.5 relative z-10">
+              <div className="flex gap-1.5 overflow-x-auto pb-1 no-scrollbar">
+                <button onClick={() => setSelectedBasket('all')} className={`px-3.5 py-2 rounded-full text-xs font-semibold shrink-0 transition-all ${selectedBasket === 'all' ? 'bg-zinc-900 text-white shadow-xs' : 'bg-white/80 text-zinc-600 border border-white'}`}>Усі ({shoppingItems.length})</button>
+                {participants.map(p => {
+                  const col = getColor(p.color_id);
+                  const count = shoppingItems.filter(i => i.responsible_participant_id === p.id).length;
+                  const active = selectedBasket === p.id;
+                  return (
+                    <button key={p.id} onClick={() => setSelectedBasket(p.id)} className={`px-3.5 py-2 rounded-full text-xs font-semibold shrink-0 transition-all flex items-center gap-1.5 ${active ? 'bg-zinc-900 text-white shadow-xs' : 'bg-white/80 text-zinc-600 border border-white'}`}>
+                      <span className={`w-2 h-2 rounded-full ${col.dot}`} /><span>{p.display_name} ({count})</span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div className="flex items-center justify-between px-1">
+                <span className="text-xs text-zinc-500 font-medium">Натисни на кружечок, щоб внести суму в чек</span>
+                <button onClick={() => { setDirectItemResp(selectedBasket !== 'all' ? selectedBasket : participants[0]?.id || ''); setShowAddDirectItem(!showAddDirectItem); }} className="px-3.5 py-1.5 rounded-full bg-zinc-900 text-white text-xs font-semibold flex items-center gap-1"><Icon name="Plus" size={13} /> Позиція</button>
+              </div>
+
+              {showAddDirectItem && (
+                <div className="bg-white rounded-[26px] p-4 border border-white shadow-md space-y-2.5">
+                  <div className="flex gap-2">
+                    <input type="text" placeholder="Назва (напр. Лід або Просекко)" value={directItemName} onChange={e => setDirectItemName(e.target.value)} className="flex-1 text-xs font-medium bg-zinc-100 px-3.5 py-2.5 rounded-xl focus:outline-none" />
+                    <input type="text" placeholder="К-сть" value={directItemAmount} onChange={e => setDirectItemAmount(e.target.value)} className="w-20 text-xs font-medium bg-zinc-100 px-3 py-2.5 rounded-xl focus:outline-none" />
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <span className="text-xs text-zinc-500">Кошик:</span>
+                    <select value={directItemResp} onChange={e => setDirectItemResp(e.target.value)} className="flex-1 text-xs font-semibold bg-zinc-100 px-3 py-2 rounded-xl">{participants.map(p => <option key={p.id} value={p.id}>{p.display_name}</option>)}</select>
+                    <button onClick={handleAddDirectItem} className="px-4 py-2 bg-zinc-900 text-white text-xs font-semibold rounded-full">Додати</button>
+                  </div>
+                </div>
+              )}
+
+              {filteredShopping.length === 0 ? (
+                <div className="bg-white/80 rounded-[26px] p-6 text-center border border-white"><div className="text-2xl mb-1.5">🛒</div><div className="text-sm font-semibold text-zinc-800">Список покупок порожній</div><p className="text-xs text-zinc-500 mt-1">Додай інгредієнти у вкладці «Меню» або натисни «+ Позиція» вище.</p></div>
+              ) : (
+                <div className="space-y-2">
+                  {filteredShopping.map(item => {
+                    const buyer = getParticipant(item.responsible_participant_id);
+                    const buyerColor = getColor(buyer.color_id);
+                    const linkedDish = getDishName(item.dish_id);
+                    return (
+                      <div key={item.id} className={`bg-white/85 backdrop-blur-md rounded-[22px] p-3.5 border border-white flex items-center justify-between gap-3 transition-opacity ${item.is_bought ? 'opacity-60' : ''}`}>
+                        <button onClick={() => handleToggleShoppingItem(item)} className="flex items-center gap-3 text-left flex-1 min-w-0">
+                          <div className={`w-6 h-6 rounded-full flex items-center justify-center shrink-0 transition-colors ${item.is_bought ? 'bg-emerald-500 text-white' : 'border-2 border-zinc-300 bg-white'}`}>{item.is_bought && <Icon name="Check" size={14} strokeWidth={3} />}</div>
+                          <div className="min-w-0">
+                            <div className={`text-sm font-semibold truncate ${item.is_bought ? 'line-through text-zinc-400' : 'text-zinc-900'}`}>{item.name} <span className="text-zinc-400 font-normal">· {item.amount}</span></div>
+                            <div className="flex items-center gap-1.5 mt-1 flex-wrap">
+                              <span className={`inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full border ${buyerColor.pill}`}><span className={`w-1.5 h-1.5 rounded-full ${buyerColor.dot}`} />{buyer.display_name}</span>
+                              {linkedDish && <span className="text-[10px] bg-zinc-100 text-zinc-500 px-2 py-0.5 rounded-full truncate max-w-[130px]">{linkedDish}</span>}
+                            </div>
+                          </div>
+                        </button>
+                        <button onClick={async () => { await supabase.from('shopping_items').delete().eq('id', item.id); }} className="text-zinc-300 hover:text-rose-500 p-1"><Icon name="Trash2" size={14} /></button>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          )}
+
+          {activeTab === 'expenses' && (
+            <div className="px-4 space-y-3.5 relative z-10">
+              <div className={`${theme.cardAccent} rounded-[28px] p-5 shadow-xs`}>
+                <div className="flex items-center justify-between">
+                  <div>
+                    <div className="text-[11px] uppercase tracking-wider text-zinc-600 font-bold">Загальний бюджет</div>
+                    <div className="text-3xl font-bold tracking-tight mt-1 text-zinc-900">{settlementsData.totalSpent.toFixed(2)} {currency.symbol}</div>
+                  </div>
+                  <button onClick={() => { setManualExpPayerId(participants[0]?.id || ''); setManualExpSplitIds(participants.map(p => p.id)); setShowAddManualExpense(!showAddManualExpense); }} className="px-4 py-2.5 rounded-full bg-zinc-900 text-white text-xs font-semibold flex items-center gap-1.5 shadow-sm"><Icon name="Plus" size={14} /> Витрата</button>
+                </div>
+              </div>
+
+              {showAddManualExpense && (
+                <div className="bg-white rounded-[26px] p-4 border border-white shadow-md space-y-3">
+                  <div className="flex gap-2">
+                    <input type="text" placeholder="Що оплатили (напр. Таксі)" value={manualExpTitle} onChange={e => setManualExpTitle(e.target.value)} className="flex-1 text-xs font-medium bg-zinc-100 px-3.5 py-2.5 rounded-xl focus:outline-none" />
+                    <input type="number" inputMode="decimal" placeholder={`Сума (${currency.symbol})`} value={manualExpAmount} onChange={e => setManualExpAmount(e.target.value)} className="w-28 text-xs font-bold bg-zinc-100 px-3 py-2.5 rounded-xl focus:outline-none" />
+                  </div>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs text-zinc-500">Хто платив:</span>
+                    <select value={manualExpPayerId} onChange={e => setManualExpPayerId(e.target.value)} className="text-xs font-semibold bg-zinc-100 px-3 py-2 rounded-xl">{participants.map(p => <option key={p.id} value={p.id}>{p.display_name}</option>)}</select>
+                  </div>
+                  <div>
+                    <div className="text-[11px] font-semibold text-zinc-400 mb-1.5">На кого ділимо:</div>
+                    <div className="flex flex-wrap gap-1.5">
+                      {participants.map(p => {
+                        const checked = manualExpSplitIds.includes(p.id);
+                        return <button key={p.id} type="button" onClick={() => setManualExpSplitIds(prev => checked ? prev.filter(x => x !== p.id) : [...prev, p.id])} className={`px-3 py-1.5 rounded-full text-xs font-semibold transition-all ${checked ? 'bg-zinc-900 text-white' : 'bg-zinc-100 text-zinc-500'}`}>{p.display_name} {p.weight === 2 ? '(×2)' : ''}</button>;
+                      })}
+                    </div>
+                  </div>
+                  <button onClick={handleAddManualExpense} className="w-full py-2.5 bg-zinc-900 text-white text-xs font-semibold rounded-full">Додати витрату</button>
+                </div>
+              )}
+
+              <div className="bg-white/90 backdrop-blur-md rounded-[26px] p-4 border border-white">
+                <div className="flex items-center justify-between mb-3">
+                  <div className="flex items-center gap-2 text-xs font-bold text-zinc-800"><Icon name="Sparkles" size={15} /><span>Хто кому переказує</span></div>
+                  <span className="text-[11px] text-zinc-400">Пари рахуються ×2</span>
+                </div>
+                {settlementsData.transactions.length === 0 ? (
+                  <div className="text-center py-4 text-xs font-semibold text-emerald-700 bg-emerald-50/70 rounded-2xl">🎉 Усі розрахувалися! Боргів немає.</div>
+                ) : (
+                  <div className="space-y-2">
+                    {settlementsData.transactions.map((tx, idx) => {
+                      const fromP = getParticipant(tx.from);
+                      const toP = getParticipant(tx.to);
+                      return (
+                        <div key={idx} className="flex items-center justify-between p-3 rounded-2xl bg-zinc-50/90 border border-zinc-100">
+                          <div className="flex items-center gap-2 text-xs font-semibold text-zinc-800">
+                            <span className={`w-2.5 h-2.5 rounded-full ${getColor(fromP.color_id).dot}`} /><span>{fromP.display_name}</span>
+                            <Icon name="ArrowRight" size={14} className="text-zinc-400" />
+                            <span className={`w-2.5 h-2.5 rounded-full ${getColor(toP.color_id).dot}`} /><span>{toP.display_name}</span>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <span className="text-sm font-bold text-zinc-900">{tx.amount.toFixed(2)} {currency.symbol}</span>
+                            <button onClick={() => handleSettleTransaction(tx)} className="px-2.5 py-1 rounded-full bg-zinc-900 text-white text-[11px] font-semibold">Сплачено</button>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+
+              <div className="space-y-2">
+                <div className="text-xs font-bold text-zinc-700 px-1">Історія чеків ({expenses.length})</div>
+                {expenses.length === 0 ? (
+                  <div className="bg-white/75 rounded-[24px] p-5 text-center border border-white text-xs text-zinc-500">Ще немає жодного чека. Відміть покупку в «Кошику» або додай витрату вручну.</div>
+                ) : (
+                  expenses.map(exp => {
+                    const payer = getParticipant(exp.paid_by_participant_id);
+                    const payerCol = getColor(payer.color_id);
+                    return (
+                      <div key={exp.id} className="bg-white/85 backdrop-blur-md rounded-[22px] p-3.5 border border-white flex items-center justify-between gap-2">
+                        <div className="min-w-0">
+                          <div className="text-sm font-semibold text-zinc-900 truncate">{exp.title}</div>
+                          <div className="flex items-center gap-1.5 text-[11px] text-zinc-500 mt-1">
+                            <span>Сплатив(ла):</span>
+                            <span className={`inline-flex items-center gap-1 font-semibold px-2 py-0.5 rounded-full border ${payerCol.pill}`}>{payer.display_name}</span>
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-2 shrink-0">
+                          <span className="text-sm font-bold text-zinc-900">{Number(exp.amount).toFixed(2)} {currency.symbol}</span>
+                          <button onClick={async () => { await supabase.from('expenses').delete().eq('id', exp.id); }} className="text-zinc-300 hover:text-rose-500 p-1"><Icon name="Trash2" size={14} /></button>
+                        </div>
+                      </div>
+                    );
+                  })
+                )}
+              </div>
+            </div>
+          )}
+
+          {purchaseModalItem && (
+            <div className="fixed inset-0 z-50 bg-zinc-950/40 backdrop-blur-xs flex items-end sm:items-center justify-center p-4">
+              <div className="bg-white rounded-[32px] w-full max-w-md p-6 shadow-2xl space-y-4">
+                <div className="flex items-center justify-between">
+                  <div><div className="text-xs font-semibold text-zinc-400">Куплено позицію</div><h3 className="font-bold text-lg text-zinc-900">{purchaseModalItem.name} <span className="text-zinc-400 font-normal">({purchaseModalItem.amount})</span></h3></div>
+                  <button onClick={() => setPurchaseModalItem(null)} className="w-8 h-8 rounded-full bg-zinc-100 flex items-center justify-center text-zinc-500"><Icon name="X" size={16} /></button>
+                </div>
+                <div>
+                  <label className="text-xs font-semibold text-zinc-500 block mb-1.5">Скільки коштувало ({currency.symbol})?</label>
+                  <input autoFocus type="number" inputMode="decimal" placeholder="0.00" value={purchasePrice} onChange={e => setPurchasePrice(e.target.value)} className="w-full text-2xl font-bold bg-zinc-100 px-4 py-3 rounded-2xl focus:outline-none focus:ring-2 focus:ring-zinc-900" />
+                </div>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-semibold text-zinc-500">Хто оплатив на касі:</span>
+                  <select value={purchasePayerId} onChange={e => setPurchasePayerId(e.target.value)} className="text-xs font-bold bg-zinc-100 px-3.5 py-2 rounded-xl">{participants.map(p => <option key={p.id} value={p.id}>{p.display_name}</option>)}</select>
+                </div>
+                <div className="bg-zinc-50 rounded-2xl p-3 border border-zinc-100">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs text-zinc-600 font-medium">Ділиться на: <strong className="text-zinc-900">{purchaseSplitIds.length === participants.length ? 'усіх гостей' : `${purchaseSplitIds.length} уч.`}</strong></span>
+                    <button type="button" onClick={() => setShowSplitSelector(!showSplitSelector)} className="text-xs font-bold text-zinc-900 underline">{showSplitSelector ? 'Сховати' : 'Змінити склад'}</button>
+                  </div>
+                  {showSplitSelector && (
+                    <div className="flex flex-wrap gap-1.5 mt-2.5 pt-2.5 border-t border-zinc-200/70">
+                      {participants.map(p => {
+                        const checked = purchaseSplitIds.includes(p.id);
+                        return <button key={p.id} type="button" onClick={() => setPurchaseSplitIds(prev => checked ? prev.filter(x => x !== p.id) : [...prev, p.id])} className={`px-3 py-1.5 rounded-full text-xs font-semibold transition-all ${checked ? 'bg-zinc-900 text-white' : 'bg-white text-zinc-500 border border-zinc-200'}`}>{p.display_name} {p.weight === 2 ? '(×2)' : ''}</button>;
+                      })}
+                    </div>
+                  )}
+                </div>
+                <button onClick={confirmPurchase} className="w-full py-3.5 rounded-full bg-zinc-900 text-white font-semibold text-sm shadow-lg shadow-zinc-900/15">Підтвердити і додати в чек</button>
+              </div>
+            </div>
+          )}
+
+          {showInviteModal && (
+            <div className="fixed inset-0 z-50 bg-zinc-950/40 backdrop-blur-xs flex items-end sm:items-center justify-center p-4">
+              <div className="bg-white rounded-[32px] w-full max-w-md p-6 shadow-2xl space-y-4">
+                <div className="flex items-center justify-between">
+                  <div><h3 className="font-bold text-lg text-zinc-900">Запросити друзів</h3><p className="text-xs text-zinc-500">Кожен, хто перейде за лінком, автоматично додасться у вечірку</p></div>
+                  <button onClick={() => setShowInviteModal(false)} className="w-8 h-8 rounded-full bg-zinc-100 flex items-center justify-center text-zinc-500"><Icon name="X" size={16} /></button>
+                </div>
+                <div className="p-3.5 rounded-2xl bg-zinc-100 text-xs font-mono text-zinc-700 break-all select-all">{inviteLink}</div>
+                <div className="flex gap-2">
+                  <button onClick={() => { navigator.clipboard?.writeText(inviteLink); setCopiedLink(true); }} className="flex-1 py-3 rounded-full bg-zinc-900 text-white text-xs font-semibold flex items-center justify-center gap-1.5">
+                    <Icon name={copiedLink ? 'Check' : 'Copy'} size={15} /><span>{copiedLink ? 'Скопійовано!' : 'Скопіювати посилання'}</span>
+                  </button>
+                  {window.Telegram?.WebApp?.openTelegramLink && (
+                    <button onClick={() => window.Telegram.WebApp.openTelegramLink(`https://t.me/share/url?url=${encodeURIComponent(inviteLink)}&text=${encodeURIComponent(`Го планувати «${activeEvent.title}» у Гуляй! 🎉`)}`)} className="px-4 py-3 rounded-full bg-sky-500 text-white text-xs font-semibold flex items-center justify-center gap-1.5">
+                      <Icon name="Share2" size={15} /><span>В чат</span>
+                    </button>
+                  )}
+                </div>
+              </div>
+            </div>
+          )}
+
+          <div className="fixed bottom-4 inset-x-0 z-40 px-4 max-w-md mx-auto">
+            <div className="bg-zinc-900/95 backdrop-blur-lg text-white rounded-full p-1.5 shadow-2xl shadow-zinc-950/25 grid grid-cols-4 gap-1">
+              {[
+                { id: 'event', label: 'Івент', icon: 'PartyPopper' },
+                { id: 'menu', label: 'Меню', icon: 'UtensilsCrossed' },
+                { id: 'shopping', label: 'Кошик', icon: 'ShoppingBag' },
+                { id: 'expenses', label: 'Витрати', icon: 'Wallet' },
+              ].map(tab => {
+                const active = activeTab === tab.id;
+                return (
+                  <button key={tab.id} onClick={() => setActiveTab(tab.id)} className={`py-2.5 px-2 rounded-full flex flex-col items-center justify-center gap-1 transition-all ${active ? 'bg-white text-zinc-900 font-bold shadow-xs' : 'text-zinc-400 hover:text-white font-medium'}`}>
+                    <Icon name={tab.icon} size={17} /><span className="text-[10px] leading-none">{tab.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<App />);
+  </script>
+</body>
+</html>
