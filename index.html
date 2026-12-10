@@ -475,15 +475,7 @@ async function api(action, params = {}) {
 
       }, [activeEventId]);
 
-        const channel = supabase.channel(`event-${activeEventId}`)
-          .on('postgres_changes', { event: '*', schema: 'public', table: 'events', filter: `id=eq.${activeEventId}` }, (p) => { if (p.new) setEvents(prev => prev.map(ev => (ev.id === activeEventId ? { ...ev, ...p.new } : ev))); })
-          .on('postgres_changes', { event: '*', schema: 'public', table: 'event_participants', filter: `event_id=eq.${activeEventId}` }, loadEventDetails)
-          .on('postgres_changes', { event: '*', schema: 'public', table: 'dishes', filter: `event_id=eq.${activeEventId}` }, loadEventDetails)
-          .on('postgres_changes', { event: '*', schema: 'public', table: 'shopping_items', filter: `event_id=eq.${activeEventId}` }, loadEventDetails)
-          .on('postgres_changes', { event: '*', schema: 'public', table: 'expenses', filter: `event_id=eq.${activeEventId}` }, loadEventDetails)
-          .subscribe();
-        return () => { supabase.removeChannel(channel); };
-      }, [activeEventId]);
+
 
       const activeEvent = useMemo(() => events.find(e => e.id === activeEventId) || null, [events, activeEventId]);
       const theme = EVENT_THEMES[activeEvent?.event_type] || EVENT_THEMES.new_year;
