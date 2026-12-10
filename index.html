@@ -756,25 +756,25 @@ async function api(action, params = {}) {
         if (isEventOwner && window.confirm(`Передати права власника ${p.display_name}? Ти залишишся співорганізатором.`)) await runParticipantAction('transfer_ownership',{participant_id:p.id});
       };
 
-      const handleAddDish = async () => {
-        if (!newDishName.trim() || !activeEvent) return;
-        await supabase.from('dishes').insert({ event_id: activeEvent.id, name: newDishName.trim(), responsible_participant_id: newDishResp || participants[0]?.id || null });
-        setNewDishName(''); setShowAddDish(false);
-      };
-
-      const handleAddIngredient = async (dish) => {
-        if (!newIngName.trim() || !activeEvent) return;
-        await supabase.from('shopping_items').insert({ event_id: activeEvent.id, dish_id: dish.id, responsible_participant_id: dish.responsible_participant_id, name: newIngName.trim(), amount: newIngAmount.trim() || '1 шт', is_bought: false });
-        setNewIngName(''); setNewIngAmount(''); setAddingIngToDishId(null);
-      };
-
-      const handleAddDirectItem = async () => {
-        if (!directItemName.trim() || !activeEvent) return;
-        const resp = directItemResp || (selectedBasket !== 'all' ? selectedBasket : participants[0]?.id) || null;
-        await supabase.from('shopping_items').insert({ event_id: activeEvent.id, dish_id: null, responsible_participant_id: resp, name: directItemName.trim(), amount: directItemAmount.trim() || '1 шт', is_bought: false });
-        setDirectItemName(''); setDirectItemAmount(''); setShowAddDirectItem(false);
-      };
-
+      const [planningError,setPlanningError]=useState(null);
+      const [planningBusy,setPlanningBusy]=useState(false);
+      const [ingUnit,setIngUnit]=useState('g');
+      const [directUnit,setDirectUnit]=useState('pcs');
+      const [groups,setGroups]=useState([]);
+      const [groupIds,setGroupIds]=useState([]);
+      const [groupName,setGroupName]=useState('');
+      const units={g:'г',kg:'кг',ml:'мл',l:'л',pcs:'шт',pack:'уп.',tsp:'ч.л.',tbsp:'ст.л.',to_taste:'за смаком',as_needed:'за потреби'};
+      const unitSelect=(v,set)=> <select className="text-xs bg-zinc-100 rounded-xl" value={v} onChange={e=>set(e.target.value)}>{Object.entries(units).map(([k,n])=><option key={k} value={k}>{n}</option>)}</select>;
+      const quantity=(raw,unit)=>{if(['to_taste','as_needed'].includes(unit))return {quantity:null,unit};const n=Number(raw.replace(',','.'));if(!raw.trim()||!Number.isFinite(n)||n<=0)throw Error('Вкажи додатну кількість');return {quantity:n,unit};};
+      const plan=async(action,payload)=>{if(!activeEvent||planningBusy)return false;setPlanningBusy(true);setPlanningError(null);let saved=false;try{const event_id=activeEvent.id;await api(action,{event_id,payload});saved=true;const r=await api('get_planning',{event_id,payload:{}});setDishes(r.data?.dishes||[]);setShoppingItems(r.data?.shopping_items||[]);setEvents(prev=>prev.map(e=>e.id===event_id?{...e,dishesCount:(r.data?.dishes||[]).length}:e));return true;}catch(e){setPlanningError((saved?'Збережено, відкрий подію повторно: ':'')+e.message);return saved;}finally{setPlanningBusy(false);}};
+      const handleAddDish=async()=>{if(newDishName.trim()&&await plan('add_dish',{name:newDishName.trim(),responsible_participant_id:newDishResp||activeParticipants[0]?.id||null})){setNewDishName('');setShowAddDish(false);}};
+      const handleAddIngredient=async dish=>{try{if(newIngName.trim()&&await plan('add_shopping_item',{name:newIngName.trim(),dish_id:dish.id,...quantity(newIngAmount,ingUnit)})){setNewIngName('');setNewIngAmount('');setAddingIngToDishId(null);}}catch(e){setPlanningError(e.message);}};
+      const handleAddDirectItem=async()=>{try{if(directItemName.trim()&&await plan('add_shopping_item',{name:directItemName.trim(),responsible_participant_id:directItemResp||activeParticipants[0]?.id||null,...quantity(directItemAmount,directUnit)})){setDirectItemName('');setDirectItemAmount('');setShowAddDirectItem(false);}}catch(e){setPlanningError(e.message);}};
+      const editName=(action,item)=>{const name=window.prompt('Назва',item.name);if(name?.trim())plan(action,{id:item.id,name:name.trim()});};
+      const editQuantity=item=>{const raw=window.prompt('Кількість',String(item.quantity??''));if(raw!==null)try{plan('update_shopping_item',{id:item.id,...quantity(raw,item.unit)});}catch(e){setPlanningError(e.message);}};
+      const del=(action,id)=>{if(window.confirm('Видалити позицію?'))plan(action,{id});};
+      useEffect(()=>{let stop=false;setGroups([]);if(activeEventId&&activeTab==='shopping')api('get_shopping',{event_id:activeEventId,payload:{participant_id:selectedBasket==='all'?null:selectedBasket}}).then(r=>{if(!stop)setGroups(Array.isArray(r.data)?r.data:(r.data?.groups||[]));}).catch(e=>{if(!stop)setPlanningError(e.message);});return()=>{stop=true;};},[activeEventId,activeTab,selectedBasket,shoppingItems]);
+      useEffect(()=>{setGroupIds([]);setGroupName('');setPlanningError(null);},[activeEventId,selectedBasket]);
       const handleToggleShoppingItem = async (item) => {
         if (item.is_bought) {
           await supabase.from('shopping_items').update({ is_bought: false }).eq('id', item.id);
@@ -1217,17 +1217,17 @@ async function api(action, params = {}) {
           )}
 
           {activeTab === 'menu' && (
-            <div className="px-4 space-y-3.5 relative z-10">
+            <div className="px-4 space-y-3.5 relative z-10">{planningError && <p className="bg-rose-50 text-rose-700 p-3 rounded-xl text-xs">{planningError}</p>}{planningBusy && <p className="text-xs">Зберігаємо...</p>}
               <div className="flex items-center justify-between px-1">
                 <div><h2 className="font-bold text-base text-zinc-900">Святкове меню</h2><p className="text-xs text-zinc-500">Інгредієнти одразу летять у кошик кухаря</p></div>
-                <button onClick={() => { setNewDishResp(participants[0]?.id || ''); setShowAddDish(!showAddDish); }} className="px-4 py-2 rounded-full bg-zinc-900 text-white text-xs font-semibold flex items-center gap-1.5"><Icon name="Plus" size={14} /> Страва</button>
+                <button onClick={() => { setNewDishResp(activeParticipants[0]?.id || ''); setShowAddDish(!showAddDish); }} className="px-4 py-2 rounded-full bg-zinc-900 text-white text-xs font-semibold flex items-center gap-1.5"><Icon name="Plus" size={14} /> Страва</button>
               </div>
               {showAddDish && (
                 <div className="bg-white rounded-[26px] p-4 border border-white shadow-md space-y-3">
                   <input type="text" placeholder="Назва страви (напр. Шуба або Брускети)" value={newDishName} onChange={e => setNewDishName(e.target.value)} className="w-full text-sm font-medium bg-zinc-100/80 px-3.5 py-2.5 rounded-2xl focus:outline-none" />
                   <div className="flex items-center gap-2">
                     <span className="text-xs text-zinc-500 shrink-0 font-medium">Хто готує:</span>
-                    <select value={newDishResp} onChange={e => setNewDishResp(e.target.value)} className="flex-1 text-xs font-semibold bg-zinc-100/80 px-3 py-2 rounded-xl focus:outline-none">{participants.map(p => <option key={p.id} value={p.id}>{p.display_name}</option>)}</select>
+                    <select value={newDishResp} onChange={e => setNewDishResp(e.target.value)} className="flex-1 text-xs font-semibold bg-zinc-100/80 px-3 py-2 rounded-xl focus:outline-none">{activeParticipants.map(p => <option key={p.id} value={p.id}>{p.display_name}</option>)}</select>
                     <button onClick={handleAddDish} className="px-4 py-2 bg-zinc-900 text-white text-xs font-semibold rounded-full">Додати</button>
                   </div>
                 </div>
@@ -1243,27 +1243,27 @@ async function api(action, params = {}) {
                     <div key={dish.id} className="bg-white/85 backdrop-blur-md rounded-[26px] p-4 border border-white">
                       <div className="flex items-start justify-between gap-2 mb-3">
                         <div>
-                          <h3 className="font-bold text-base text-zinc-900">{dish.name}</h3>
+                          <h3 className="font-bold text-base text-zinc-900">{dish.name} <button onClick={()=>editName('update_dish',dish)}><Icon name="Pencil" size={13}/></button></h3>
                           <div className="flex items-center gap-1.5 mt-1.5">
                             <span className="text-[11px] text-zinc-400">Готує:</span>
-                            <select value={dish.responsible_participant_id || ''} onChange={async (e) => { const r = e.target.value; await supabase.from('dishes').update({ responsible_participant_id: r }).eq('id', dish.id); await supabase.from('shopping_items').update({ responsible_participant_id: r }).eq('dish_id', dish.id); }} className={`text-xs font-semibold px-2.5 py-0.5 rounded-full border cursor-pointer focus:outline-none ${chefColor.pill}`}>
-                              {participants.map(p => <option key={p.id} value={p.id}>{p.display_name}</option>)}
+                            <select value={dish.responsible_participant_id || ''} onChange={e=>plan('update_dish',{id:dish.id,responsible_participant_id:e.target.value})} className={`text-xs font-semibold px-2.5 py-0.5 rounded-full border cursor-pointer focus:outline-none ${chefColor.pill}`}>
+                              {activeParticipants.map(p => <option key={p.id} value={p.id}>{p.display_name}</option>)}
                             </select>
                           </div>
                         </div>
-                        <button onClick={async () => { await supabase.from('dishes').delete().eq('id', dish.id); }} className="text-zinc-300 hover:text-rose-500 p-1"><Icon name="Trash2" size={15} /></button>
+                        <button onClick={()=>del('delete_dish',dish.id)} className="text-zinc-300 hover:text-rose-500 p-1"><Icon name="Trash2" size={15} /></button>
                       </div>
                       <div className="space-y-1.5 pt-2.5 border-t border-zinc-100">
                         {dishIngredients.map(ing => (
                           <div key={ing.id} className="flex items-center justify-between text-xs py-1.5 px-2.5 rounded-xl bg-zinc-50/90">
                             <div className="flex items-center gap-2"><span className={`w-2 h-2 rounded-full ${ing.is_bought ? 'bg-emerald-500' : chefColor.dot}`} /><span className={ing.is_bought ? 'line-through text-zinc-400' : 'text-zinc-800 font-medium'}>{ing.name}</span></div>
-                            <div className="flex items-center gap-2"><span className="text-zinc-500 font-semibold">{ing.amount}</span><button onClick={async () => { await supabase.from('shopping_items').delete().eq('id', ing.id); }} className="text-zinc-300 hover:text-rose-500"><Icon name="X" size={13} /></button></div>
+                            <div className="flex items-center gap-2"><span className="text-zinc-500 font-semibold">{ing.amount}</span><button onClick={()=>del('delete_shopping_item',ing.id)} className="text-zinc-300 hover:text-rose-500"><Icon name="X" size={13} /></button></div>
                           </div>
                         ))}
                         {addingIngToDishId === dish.id ? (
                           <div className="flex items-center gap-1.5 pt-1.5">
                             <input autoFocus placeholder="Продукт" value={newIngName} onChange={e => setNewIngName(e.target.value)} className="flex-1 text-xs bg-zinc-100 px-3 py-2 rounded-xl focus:outline-none" />
-                            <input placeholder="К-сть" value={newIngAmount} onChange={e => setNewIngAmount(e.target.value)} className="w-20 text-xs bg-zinc-100 px-2.5 py-2 rounded-xl focus:outline-none" />
+                            <input placeholder="К-сть" value={newIngAmount} onChange={e => setNewIngAmount(e.target.value)} className="w-20 text-xs bg-zinc-100 px-2.5 py-2 rounded-xl focus:outline-none" />{unitSelect(ingUnit,setIngUnit)}
                             <button onClick={() => handleAddIngredient(dish)} className="p-2 bg-zinc-900 text-white rounded-xl"><Icon name="Check" size={14} /></button>
                           </div>
                         ) : (
@@ -1278,7 +1278,7 @@ async function api(action, params = {}) {
           )}
 
           {activeTab === 'shopping' && (
-            <div className="px-4 space-y-3.5 relative z-10">
+            <div className="px-4 space-y-3.5 relative z-10">{planningError && <p className="bg-rose-50 text-rose-700 p-3 rounded-xl text-xs">{planningError}</p>}{planningBusy && <p className="text-xs">Зберігаємо...</p>}
               <div className="flex gap-1.5 overflow-x-auto pb-1 no-scrollbar">
                 <button onClick={() => setSelectedBasket('all')} className={`px-3.5 py-2 rounded-full text-xs font-semibold shrink-0 transition-all ${selectedBasket === 'all' ? 'bg-zinc-900 text-white shadow-xs' : 'bg-white/80 text-zinc-600 border border-white'}`}>Усі ({shoppingItems.length})</button>
                 {participants.map(p => {
@@ -1294,25 +1294,25 @@ async function api(action, params = {}) {
               </div>
 
               <div className="flex items-center justify-between px-1">
-                <span className="text-xs text-zinc-500 font-medium">Натисни на кружечок, щоб внести суму в чек</span>
-                <button onClick={() => { setDirectItemResp(selectedBasket !== 'all' ? selectedBasket : participants[0]?.id || ''); setShowAddDirectItem(!showAddDirectItem); }} className="px-3.5 py-1.5 rounded-full bg-zinc-900 text-white text-xs font-semibold flex items-center gap-1"><Icon name="Plus" size={13} /> Позиція</button>
+                <span className="text-xs text-zinc-500 font-medium">Оплата — на наступному етапі</span>
+                <button onClick={() => { setDirectItemResp(selectedBasket !== 'all' ? selectedBasket : activeParticipants[0]?.id || ''); setShowAddDirectItem(!showAddDirectItem); }} className="px-3.5 py-1.5 rounded-full bg-zinc-900 text-white text-xs font-semibold flex items-center gap-1"><Icon name="Plus" size={13} /> Позиція</button>
               </div>
 
               {showAddDirectItem && (
                 <div className="bg-white rounded-[26px] p-4 border border-white shadow-md space-y-2.5">
                   <div className="flex gap-2">
                     <input type="text" placeholder="Назва (напр. Лід або Просекко)" value={directItemName} onChange={e => setDirectItemName(e.target.value)} className="flex-1 text-xs font-medium bg-zinc-100 px-3.5 py-2.5 rounded-xl focus:outline-none" />
-                    <input type="text" placeholder="К-сть" value={directItemAmount} onChange={e => setDirectItemAmount(e.target.value)} className="w-20 text-xs font-medium bg-zinc-100 px-3.5 py-2.5 rounded-xl focus:outline-none" />
+                    <input type="text" placeholder="К-сть" value={directItemAmount} onChange={e => setDirectItemAmount(e.target.value)} className="w-20 text-xs font-medium bg-zinc-100 px-3.5 py-2.5 rounded-xl focus:outline-none" />{unitSelect(directUnit,setDirectUnit)}
                   </div>
                   <div className="flex items-center gap-2">
                     <span className="text-xs text-zinc-500">Кошик:</span>
-                    <select value={directItemResp} onChange={e => setDirectItemResp(e.target.value)} className="flex-1 text-xs font-semibold bg-zinc-100 px-3 py-2 rounded-xl">{participants.map(p => <option key={p.id} value={p.id}>{p.display_name}</option>)}</select>
+                    <select value={directItemResp} onChange={e => setDirectItemResp(e.target.value)} className="flex-1 text-xs font-semibold bg-zinc-100 px-3 py-2 rounded-xl">{activeParticipants.map(p => <option key={p.id} value={p.id}>{p.display_name}</option>)}</select>
                     <button onClick={handleAddDirectItem} className="px-4 py-2 bg-zinc-900 text-white text-xs font-semibold rounded-full">Додати</button>
                   </div>
                 </div>
               )}
 
-              {filteredShopping.length === 0 ? (
+              {groups.length>0&&<div className="bg-white rounded-[26px] p-4 space-y-2"><h3 className="font-bold text-sm">Зведений список</h3>{groups.map((g,i)=><div key={i} className="flex justify-between text-xs"><span>{g.name}</span><strong>{g.total_quantity??g.quantity??'—'} {units[g.base_unit]||g.base_unit}</strong></div>)}</div>}{groupIds.length>0&&<div className="bg-white rounded-2xl p-3 space-y-2"><input className="w-full bg-zinc-100 rounded-xl p-2 text-xs" placeholder="Спільна назва" value={groupName} onChange={e=>setGroupName(e.target.value)}/><div className="flex gap-2 text-xs"><button disabled={groupIds.length<2||!groupName.trim()} onClick={async()=>{if(await plan('group_shopping_items',{name:groupName.trim(),item_ids:groupIds}))setGroupIds([]);}}>Об’єднати</button><button onClick={async()=>{if(await plan('ungroup_shopping_items',{item_ids:groupIds}))setGroupIds([]);}}>Роз’єднати</button><button onClick={()=>setGroupIds([])}>Скасувати</button></div></div>}{filteredShopping.length === 0 ? (
                 <div className="bg-white/80 rounded-[26px] p-6 text-center border border-white"><div className="text-2xl mb-1.5">🛒</div><div className="text-sm font-semibold text-zinc-800">Список покупок порожній</div><p className="text-xs text-zinc-500 mt-1">Додай інгредієнти у вкладці «Меню» або натисни «+ Позиція» вище.</p></div>
               ) : (
                 <div className="space-y-2">
@@ -1322,7 +1322,7 @@ async function api(action, params = {}) {
                     const linkedDish = getDishName(item.dish_id);
                     return (
                       <div key={item.id} className={`bg-white/85 backdrop-blur-md rounded-[22px] p-3.5 border border-white flex items-center justify-between gap-3 transition-opacity ${item.is_bought ? 'opacity-60' : ''}`}>
-                        <button onClick={() => handleToggleShoppingItem(item)} className="flex items-center gap-3 text-left flex-1 min-w-0">
+                        <button disabled className="flex items-center gap-3 text-left flex-1 min-w-0">
                           <div className={`w-6 h-6 rounded-full flex items-center justify-center shrink-0 transition-colors ${item.is_bought ? 'bg-emerald-500 text-white' : 'border-2 border-zinc-300 bg-white'}`}>{item.is_bought && <Icon name="Check" size={14} strokeWidth={3} />}</div>
                           <div className="min-w-0">
                             <div className={`text-sm font-semibold truncate ${item.is_bought ? 'line-through text-zinc-400' : 'text-zinc-900'}`}>{item.name} <span className="text-zinc-400 font-normal">· {item.amount}</span></div>
@@ -1332,7 +1332,7 @@ async function api(action, params = {}) {
                             </div>
                           </div>
                         </button>
-                        <button onClick={async () => { await supabase.from('shopping_items').delete().eq('id', item.id); }} className="text-zinc-300 hover:text-rose-500 p-1"><Icon name="Trash2" size={14} /></button>
+                        <div className="flex flex-col gap-1"><input type="checkbox" checked={groupIds.includes(item.id)} onChange={e=>setGroupIds(prev=>e.target.checked?[...prev,item.id]:prev.filter(id=>id!==item.id))}/><button onClick={()=>editName('update_shopping_item',item)}><Icon name="Pencil" size={13}/></button><button className="text-xs" onClick={()=>editQuantity(item)}>К-сть</button><select className="text-xs w-16" value={item.responsible_participant_id||''} onChange={e=>plan('update_shopping_item',{id:item.id,responsible_participant_id:e.target.value||null})}><option value="">—</option>{activeParticipants.map(p=><option key={p.id} value={p.id}>{p.display_name}</option>)}</select><button onClick={()=>del('delete_shopping_item',item.id)} className="text-zinc-300 hover:text-rose-500 p-1"><Icon name="Trash2" size={14} /></button></div>
                       </div>
                     );
                   })}
@@ -1501,7 +1501,7 @@ async function api(action, params = {}) {
               ].map(tab => {
                 const active = activeTab === tab.id;
                 return (
-                  <button key={tab.id} onClick={() => setActiveTab(tab.id)} className={`py-2.5 px-2 rounded-full flex flex-col items-center justify-center gap-1 transition-all ${active ? 'bg-white text-zinc-900 font-bold shadow-xs' : 'text-zinc-400 hover:text-white font-medium'}`}>
+                  <button key={tab.id} onClick={() => {if(tab.id==='expenses'){window.alert('Фінанси — етап 012.5');return;}setActiveTab(tab.id);}} className={`py-2.5 px-2 rounded-full flex flex-col items-center justify-center gap-1 transition-all ${active ? 'bg-white text-zinc-900 font-bold shadow-xs' : 'text-zinc-400 hover:text-white font-medium'}`}>
                     <Icon name={tab.icon} size={17} /><span className="text-[10px] leading-none">{tab.label}</span>
                   </button>
                 );
