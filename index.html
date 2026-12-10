@@ -28,7 +28,101 @@
     const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImhiaXdqbmp3dm56bW1jbWtpcmplIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY4OTk4NTEsImV4cCI6MjExMjQ3NTg1MX0.A171gr2uKAQDmjd_MBBIMd8KWDYz33YzZYH6tVi-dT8';
     const BOT_USERNAME = 'hulyai_bot';
     const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+// ==========================================
+// SECURE API CLIENT
+// ==========================================
 
+let appSessionToken = null;
+
+async function callEdgeFunction(name, payload, token = null) {
+  const headers = {
+    'Content-Type': 'application/json',
+    'apikey': SUPABASE_ANON_KEY,
+  };
+
+  if (token) {
+    headers.Authorization = `Bearer ${token}`;
+  }
+
+  const response = await fetch(
+    `${SUPABASE_URL}/functions/v1/${name}`,
+    {
+      method: 'POST',
+      headers,
+      body: JSON.stringify(payload),
+      cache: 'no-store',
+    }
+  );
+
+  const data = await response.json().catch(() => null);
+
+  if (!response.ok || !data) {
+    const error = new Error(
+      data?.error || 'Помилка підключення до сервера'
+    );
+
+    error.status = response.status;
+    throw error;
+  }
+
+  return data;
+}
+
+async function authenticateTelegram() {
+  const tg = window.Telegram?.WebApp;
+
+  if (!tg?.initData) {
+    throw new Error(
+      'Будь ласка, відкрий Гуляй! через Telegram.'
+    );
+  }
+
+  appSessionToken = null;
+
+  const data = await callEdgeFunction(
+    'telegram-auth',
+    { initData: tg.initData }
+  );
+
+  if (
+    data.verified !== true ||
+    !data.session_token ||
+    !data.profile?.id
+  ) {
+    throw new Error('Не вдалося підтвердити особу');
+  }
+
+  appSessionToken = data.session_token;
+
+  return data.profile;
+}
+
+async function api(action, params = {}) {
+  if (!appSessionToken) {
+    throw new Error('Необхідна авторизація');
+  }
+
+  try {
+    return await callEdgeFunction(
+      'hulyai-api',
+      {
+        ...params,
+        action,
+      },
+      appSessionToken
+    );
+  } catch (error) {
+    if (error.status === 401) {
+      appSessionToken = null;
+
+      throw new Error(
+        'Сесія завершилася. Відкрий застосунок повторно.'
+      );
+    }
+
+    throw error;
+  }
+}
     function Icon({ name, size = 16, strokeWidth = 2, className = '' }) {
       const ref = useRef(null);
       useEffect(() => {
@@ -214,71 +308,90 @@
         return () => clearInterval(timer);
       }, []);
 
+            // ==========================================
+      // SECURE APP INITIALIZATION
+      // ==========================================
+
       useEffect(() => {
         async function initApp() {
-          const tg = window.Telegram?.WebApp;
-          if (tg) { tg.ready(); tg.expand(); }
+          setLoading(true);
+          setDbError(null);
 
-          const webUser = tg?.initDataUnsafe?.user;
-          const startParam = tg?.initDataUnsafe?.start_param || new URLSearchParams(window.location.search).get('startapp');
+          try {
+            const tg = window.Telegram?.WebApp;
 
-          let fallbackId = Number(localStorage.getItem('hulyai_demo_tg_id'));
-          if (!fallbackId) {
-            fallbackId = Math.floor(100000000 + Math.random() * 899999999);
-            localStorage.setItem('hulyai_demo_tg_id', String(fallbackId));
-          }
-
-          const currentUser = webUser
-            ? { telegram_id: webUser.id, first_name: webUser.first_name || 'Гість', username: webUser.username || null, avatar_url: webUser.photo_url || null }
-            : { telegram_id: fallbackId, first_name: 'Організатор', username: null, avatar_url: null };
-
-          setTgUser(currentUser);
-
-          const { error: profErr } = await supabase.from('profiles').upsert(currentUser, { onConflict: 'telegram_id' });
-          if (profErr) setDbError(`Помилка підключення до бази: ${profErr.message}`);
-
-          let joinedEventId = null;
-          if (startParam) {
-            const { data: invitedEvent } = await supabase.from('events').select('id').eq('invite_code', startParam.trim()).maybeSingle();
-            if (invitedEvent) {
-              joinedEventId = invitedEvent.id;
-              const { data: existingPart } = await supabase.from('event_participants').select('id').eq('event_id', invitedEvent.id).eq('telegram_id', currentUser.telegram_id).maybeSingle();
-              if (!existingPart) {
-                const randomColor = PARTICIPANT_PALETTE[Math.floor(Math.random() * PARTICIPANT_PALETTE.length)].id;
-                await supabase.from('event_participants').insert({ event_id: invitedEvent.id, telegram_id: currentUser.telegram_id, display_name: currentUser.first_name, weight: 1, color_id: randomColor });
-              }
-              setShowOnboarding(false);
-              localStorage.setItem('hulyai_onboarded', '1');
+            if (tg) {
+              tg.ready();
+              tg.expand();
             }
-          }
 
-          await fetchUserEvents(currentUser.telegram_id, joinedEventId);
-          setLoading(false);
+            const currentUser = await authenticateTelegram();
+
+            setTgUser(currentUser);
+
+            localStorage.removeItem('hulyai_demo_tg_id');
+
+            await fetchUserEvents(currentUser.telegram_id);
+
+          } catch (error) {
+            setTgUser(null);
+            setEvents([]);
+            setDbError(error.message);
+          } finally {
+            setLoading(false);
+          }
         }
+
         initApp();
       }, []);
 
+            // ==========================================
+      // LOAD USER EVENTS
+      // ==========================================
+
       async function fetchUserEvents(telegramId, autoOpenId = null) {
-        const { data: partRows } = await supabase.from('event_participants').select('event_id').eq('telegram_id', telegramId);
-        const partEventIds = (partRows || []).map(r => r.event_id);
+        const result = await api('list_events');
 
-        let query = supabase.from('events').select('*').order('created_at', { ascending: false });
-        if (partEventIds.length > 0) query = query.or(`created_by.eq.${telegramId},id.in.(${partEventIds.join(',')})`);
-        else query = query.eq('created_by', telegramId);
+        const list = (result.events || [])
+          .filter(event => event.id)
+          .sort((a, b) =>
+            new Date(b.created_at) - new Date(a.created_at)
+          );
 
-        const { data: userEvents } = await query;
-        const list = userEvents || [];
+        const enriched = await Promise.all(
+          list.map(async (event) => {
+            const [participantsResult, planningResult] =
+              await Promise.all([
+                api('list_participants', {
+                  event_id: event.id,
+                }),
+                api('get_planning', {
+                  event_id: event.id,
+                  payload: {},
+                }),
+              ]);
 
-        const enriched = await Promise.all(list.map(async (ev) => {
-          const [{ count: pCount }, { count: dCount }] = await Promise.all([
-            supabase.from('event_participants').select('*', { count: 'exact', head: true }).eq('event_id', ev.id),
-            supabase.from('dishes').select('*', { count: 'exact', head: true }).eq('event_id', ev.id),
-          ]);
-          return { ...ev, participantsCount: pCount || 0, dishesCount: dCount || 0 };
-        }));
+            const activeParticipants =
+              (participantsResult.participants || [])
+                .filter(p => p.is_active);
+
+            return {
+              ...event,
+              participantsCount: activeParticipants.length,
+              dishesCount:
+                (planningResult.data?.dishes || []).length,
+            };
+          })
+        );
 
         setEvents(enriched);
-        if (autoOpenId) setActiveEventId(autoOpenId);
+
+        if (
+          autoOpenId &&
+          enriched.some(event => event.id === autoOpenId)
+        ) {
+          setActiveEventId(autoOpenId);
+        }
       }
 
       useEffect(() => {
@@ -484,7 +597,50 @@
       const readinessPct = shoppingItems.length ? Math.round((boughtCount / shoppingItems.length) * 100) : 0;
 
       if (loading) return <div className="min-h-screen flex flex-col items-center justify-center bg-[#F6F6F9] text-zinc-800 gap-3"><BrandLogo size="lg" /><Icon name="Loader2" size={22} className="animate-spin text-zinc-400 mt-2" /></div>;
+      if (!tgUser) {
+        return (
+          <div className="min-h-screen flex flex-col items-center justify-center bg-[#F6F6F9] px-6 text-center gap-4">
 
+            <BrandLogo size="lg" />
+
+            <h1 className="text-2xl font-bold">
+              Гуляй!
+            </h1>
+
+            <div className="bg-white rounded-[28px] p-6 shadow-sm w-full max-w-sm">
+
+              <Icon
+                name="ShieldAlert"
+                size={32}
+                className="text-zinc-400 mb-3"
+              />
+
+              <h2 className="text-lg font-bold mb-2">
+                Не вдалося увійти
+              </h2>
+
+              <p className="text-sm text-zinc-500 mb-5">
+                {dbError || 'Відкрий застосунок через Telegram.'}
+              </p>
+
+              <button
+                onClick={() => window.location.reload()}
+                className="w-full py-3 rounded-full bg-zinc-900 text-white text-sm font-semibold"
+              >
+                Спробувати ще раз
+              </button>
+
+              <a
+                href="https://t.me/hulyai_bot/app"
+                className="block mt-4 text-sm font-semibold text-sky-600"
+              >
+                Відкрити в Telegram
+              </a>
+
+            </div>
+          </div>
+        );
+      }
       if (showOnboarding) {
         return (
           <div className="min-h-screen text-zinc-900 flex flex-col justify-between px-6 py-10 max-w-md mx-auto" style={{ background: 'radial-gradient(circle at 18% 12%, rgba(254,243,199,0.9) 0%, transparent 48%), radial-gradient(circle at 85% 18%, rgba(252,231,243,0.9) 0%, transparent 48%), radial-gradient(circle at 50% 90%, rgba(224,242,254,0.85) 0%, transparent 55%), #F8F8FA' }}>
