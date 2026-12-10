@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Гуляй!</title>
+  <title>Гуляй! · 012.4.2</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <script src="https://cdn.tailwindcss.com"></script>
   <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
@@ -1261,8 +1261,8 @@ async function api(action, params = {}) {
                           </div>
                         ))}
                         {addingIngToDishId === dish.id ? (
-                          <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] gap-1.5 pt-1.5">
-                            <input autoFocus placeholder="Продукт" value={newIngName} onChange={e => setNewIngName(e.target.value)} className="col-span-3 w-full min-w-0 text-xs bg-zinc-100 px-3 py-2 rounded-xl focus:outline-none" />
+                          <div className="gap-1.5 pt-1.5" style={{display:"grid",gridTemplateColumns:"minmax(0,1fr) minmax(0,1fr) auto",width:"100%",minWidth:0}}>
+                            <input autoFocus placeholder="Назва продукту" value={newIngName} onChange={e => setNewIngName(e.target.value)} style={{gridColumn:"1 / -1",width:"100%",minWidth:0}} className="w-full min-w-0 text-xs bg-zinc-100 px-3 py-2 rounded-xl focus:outline-none" />
                             <input inputMode="decimal" placeholder="К-сть" value={newIngAmount} onChange={e => setNewIngAmount(e.target.value)} className="w-full min-w-0 text-xs bg-zinc-100 px-2.5 py-2 rounded-xl focus:outline-none" />{unitSelect(ingUnit,setIngUnit)}
                             <button onClick={() => handleAddIngredient(dish)} className="p-2 bg-zinc-900 text-white rounded-xl"><Icon name="Check" size={14} /></button>
                           </div>
@@ -1300,8 +1300,8 @@ async function api(action, params = {}) {
 
               {showAddDirectItem && (
                 <div className="bg-white rounded-[26px] p-4 border border-white shadow-md space-y-2.5">
-                  <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-2">
-                    <input type="text" placeholder="Назва (напр. Лід або Просекко)" value={directItemName} onChange={e => setDirectItemName(e.target.value)} className="col-span-2 w-full min-w-0 text-xs font-medium bg-zinc-100 px-3.5 py-2.5 rounded-xl focus:outline-none" />
+                  <div className="gap-2" style={{display:"grid",gridTemplateColumns:"minmax(0,1fr) minmax(0,1fr)",width:"100%",minWidth:0}}>
+                    <input type="text" placeholder="Назва (напр. Лід або Просекко)" value={directItemName} onChange={e => setDirectItemName(e.target.value)} style={{gridColumn:"1 / -1",width:"100%",minWidth:0}} className="w-full min-w-0 text-xs font-medium bg-zinc-100 px-3.5 py-2.5 rounded-xl focus:outline-none" />
                     <input type="text" inputMode="decimal" placeholder="К-сть" value={directItemAmount} onChange={e => setDirectItemAmount(e.target.value)} className="w-full min-w-0 text-xs font-medium bg-zinc-100 px-3.5 py-2.5 rounded-xl focus:outline-none" />{unitSelect(directUnit,setDirectUnit)}
                   </div>
                   <div className="flex items-center gap-2">
