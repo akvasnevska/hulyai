@@ -764,8 +764,8 @@ async function api(action, params = {}) {
       const [expandedGroups,setExpandedGroups]=useState({});
       const [groupsLoading,setGroupsLoading]=useState(false);
       const groupCount=items=>new Set(items.map(i=>JSON.stringify([i.manual_group_id ? `manual:${i.manual_group_id}` : `name:${i.name.trim().toLowerCase().replace(/\s+/g," ")}`,({kg:"g",l:"ml"})[i.unit]||i.unit||"legacy"]))).size;
-      const [groupIds,setGroupIds]=useState([]);
-      const [groupName,setGroupName]=useState('');
+      const [itemEdit,setItemEdit]=useState(null);
+      const [itemDeleteConfirm,setItemDeleteConfirm]=useState(false);
       const units={g:'г',kg:'кг',ml:'мл',l:'л',pcs:'шт',pack:'уп.',tsp:'ч.л.',tbsp:'ст.л.',to_taste:'за смаком',as_needed:'за потреби'};
       const unitSelect=(v,set)=> <select className="w-full min-w-0 text-xs bg-zinc-100 px-2 py-2 rounded-xl" value={v} onChange={e=>set(e.target.value)}>{Object.entries(units).map(([k,n])=><option key={k} value={k}>{n}</option>)}</select>;
       const quantity=(raw,unit)=>{if(['to_taste','as_needed'].includes(unit))return {quantity:null,unit};const n=Number(raw.replace(',','.'));if(!raw.trim()||!Number.isFinite(n)||n<=0)throw Error('Вкажи додатну кількість');return {quantity:n,unit};};
@@ -777,7 +777,7 @@ async function api(action, params = {}) {
       const editQuantity=item=>{const raw=window.prompt('Кількість',String(item.quantity??''));if(raw!==null)try{plan('update_shopping_item',{id:item.id,...quantity(raw,item.unit)});}catch(e){setPlanningError(e.message);}};
       const del=(action,id)=>{if(window.confirm('Видалити позицію?'))plan(action,{id});};
       useEffect(()=>{let stop=false;setGroups([]);setGroupsLoading(false);if(activeEventId&&activeTab==='shopping'){setGroupsLoading(true);api('get_shopping',{event_id:activeEventId,payload:{participant_id:selectedBasket==='all'?null:selectedBasket}}).then(r=>{if(!stop)setGroups(Array.isArray(r.data)?r.data:(r.data?.groups||[]));}).catch(e=>{if(!stop)setPlanningError(e.message);}).finally(()=>{if(!stop)setGroupsLoading(false);});}return()=>{stop=true;};},[activeEventId,activeTab,selectedBasket,shoppingItems]);
-      useEffect(()=>{setGroupIds([]);setGroupName('');setExpandedGroups({});setPlanningError(null);},[activeEventId,selectedBasket]);
+      useEffect(()=>{setItemEdit(null);setItemDeleteConfirm(false);setExpandedGroups({});setPlanningError(null);},[activeEventId,selectedBasket]);
       const handleToggleShoppingItem = async (item) => {
         if (item.is_bought) {
           await supabase.from('shopping_items').update({ is_bought: false }).eq('id', item.id);
@@ -1315,31 +1315,40 @@ async function api(action, params = {}) {
                 </div>
               )}
 
-              {groupIds.length>0&&<div className="bg-white rounded-2xl p-3 space-y-2"><input className="w-full bg-zinc-100 rounded-xl p-2 text-xs" placeholder="Спільна назва" value={groupName} onChange={e=>setGroupName(e.target.value)}/><div className="flex gap-2 text-xs"><button disabled={groupIds.length<2||!groupName.trim()} onClick={async()=>{if(await plan('group_shopping_items',{name:groupName.trim(),item_ids:groupIds}))setGroupIds([]);}}>Об’єднати</button><button onClick={async()=>{if(await plan('ungroup_shopping_items',{item_ids:groupIds}))setGroupIds([]);}}>Роз’єднати</button><button onClick={()=>setGroupIds([])}>Скасувати</button></div></div>}
               {groupsLoading ? <p className="text-xs text-zinc-500 p-3">Завантажуємо покупки...</p> : groups.length === 0 ? (
                 <div className="bg-white/80 rounded-[26px] p-6 text-center border border-white"><div className="text-2xl mb-1.5">🛒</div><div className="text-sm font-semibold text-zinc-800">{filteredShopping.length ? 'Не вдалося завантажити групи' : 'Список покупок порожній'}</div></div>
-              ) : groups.map((g,index)=>{
-                const key=JSON.stringify([g.group_key??g.name,g.base_unit,index]);
-                const rows=(g.items||[]).map(i=>({...shoppingItems.find(x=>x.id===i.id),...i}));
+              ) : [...groups].sort((a,b)=>Number(a.status==='bought')-Number(b.status==='bought')).map((g,index)=>{
+                const key=JSON.stringify([g.group_key??g.name,g.base_unit]);
+                const rows=(g.items||[]).map(i=>({...shoppingItems.find(x=>x.id===i.id),...i})).sort((a,b)=>Number(a.is_bought)-Number(b.is_bought));
                 const open=!!expandedGroups[key];
                 const buyers=new Set(rows.map(i=>i.responsible_participant_id).filter(Boolean)).size;
                 const dishCount=new Set(rows.map(i=>i.dish_id).filter(Boolean)).size;
                 const total=g.total_quantity??g.quantity;
-                return <div key={key} className="bg-white/85 rounded-[22px] p-3.5 border border-white space-y-3">
+                return <div key={key} className={`bg-white/85 rounded-[22px] p-3.5 border border-white space-y-3 ${g.status==='bought'?'text-zinc-400':''}`}>
                   <button type="button" aria-expanded={open} onClick={()=>setExpandedGroups(prev=>({...prev,[key]:!open}))} className="flex items-center gap-3 w-full text-left min-w-0">
                     <span className="w-6 h-6 rounded-full border-2 border-zinc-300 shrink-0 flex items-center justify-center">{g.status==='bought'&&<Icon name="Check" size={14}/>}</span>
-                    <span className="flex-1 min-w-0"><span className="block text-sm font-bold break-words">{g.name}</span><span className="block text-[10px] text-zinc-500">Покупців: {buyers} · Страв: {dishCount}</span></span>
+                    <span className="flex-1 min-w-0"><span className="block text-sm font-bold break-words">{g.name}</span><span className="block text-[10px] text-zinc-500">{rows.filter(i=>i.is_bought).length} із {rows.length} придбано · Страв: {dishCount}</span></span>
                     <span className="text-sm font-bold text-right shrink-0">{total!=null?Number(total).toLocaleString('uk-UA',{maximumFractionDigits:3}):''} {units[g.base_unit]|| (g.base_unit==='legacy'?'':g.base_unit)}</span><Icon name={open?'ChevronUp':'ChevronDown'} size={16}/>
                   </button>
                   {open&&<div className="border-t border-zinc-100 pt-2 space-y-3">{rows.map(item=>{
                     const buyer=getParticipant(item.responsible_participant_id);const col=getColor(buyer.color_id);const dish=getDishName(item.dish_id);
-                    return <div key={item.id} className="space-y-2 border-b border-zinc-100 pb-2 last:border-0">
-                      <div className="flex items-center gap-2"><span className={`w-2 h-2 rounded-full shrink-0 ${col.dot}`}/><div className="flex-1 min-w-0"><div className="text-xs font-semibold break-words">{item.responsible_participant_id?buyer.display_name:'Без покупця'}</div><div className="text-[10px] text-zinc-500 break-words">{dish||'Окрема покупка'} · {item.name}</div></div><strong className="text-xs shrink-0">{item.amount}</strong></div>
-                      <div className="flex flex-wrap items-center gap-2 text-xs"><label className="flex items-center gap-1"><input type="checkbox" checked={groupIds.includes(item.id)} onChange={e=>setGroupIds(prev=>e.target.checked?[...prev,item.id]:prev.filter(id=>id!==item.id))}/> Групувати</label><button aria-label="Редагувати назву" onClick={()=>editName('update_shopping_item',item)}><Icon name="Pencil" size={14}/></button><button onClick={()=>editQuantity(item)}>К-сть</button><select aria-label="Покупець" className="min-w-0 max-w-full bg-zinc-100 rounded-lg p-1" value={item.responsible_participant_id||''} onChange={e=>plan('update_shopping_item',{id:item.id,responsible_participant_id:e.target.value||null})}><option value="">—</option>{participants.filter(p=>p.is_active||p.id===item.responsible_participant_id).map(p=><option key={p.id} value={p.id}>{p.display_name}</option>)}</select><button aria-label="Видалити" onClick={()=>del('delete_shopping_item',item.id)} className="text-zinc-400"><Icon name="Trash2" size={14}/></button></div>
+                    return <div key={item.id} className={`flex items-center gap-2 border-b border-zinc-100 pb-2 last:border-0 ${item.is_bought?'text-zinc-400':''}`}>
+                      <span title="Оплата — на наступному етапі" className="w-5 h-5 rounded-full border-2 border-zinc-300 shrink-0 flex items-center justify-center">{item.is_bought&&<Icon name="Check" size={12}/>}</span>
+                      <div className="flex-1 min-w-0"><div className="flex items-center gap-2"><span className="text-xs font-semibold break-words">{item.responsible_participant_id?buyer.display_name:'Без покупця'}</span><button disabled={item.is_bought||planningBusy} aria-label="Редагувати позицію" onClick={()=>{setItemDeleteConfirm(false);setItemEdit({id:item.id,name:item.name,dish_id:item.dish_id||'',responsible_participant_id:item.responsible_participant_id||'',quantity:String(item.quantity??''),unit:item.unit||'pcs'});}} className="text-zinc-500 disabled:opacity-30"><Icon name="Pencil" size={14}/></button></div><div className="text-[10px] text-zinc-500 break-words">{dish||'Окрема покупка'} · {item.name}</div></div><strong className="text-xs shrink-0">{item.amount}</strong>
                     </div>;
                   })}</div>}
                 </div>;
               })}
+              {itemEdit&&<div role="dialog" aria-modal="true" className="fixed inset-0 z-[100] bg-black/30 flex items-center justify-center p-4" onClick={()=>{if(!planningBusy)setItemEdit(null);}}><div className="bg-white rounded-[26px] p-4 w-full max-w-sm max-h-[75vh] overflow-y-auto space-y-3" onClick={e=>e.stopPropagation()}>
+                <div className="flex justify-between items-center"><strong>Редагувати покупку</strong><button disabled={planningBusy} onClick={()=>setItemEdit(null)}><Icon name="X" size={20}/></button></div>
+                {planningError&&<p className="text-xs text-rose-700">{planningError}</p>}
+                <label className="block text-xs">Назва<input className="block w-full bg-zinc-100 rounded-xl p-2 mt-1" value={itemEdit.name} onChange={e=>setItemEdit({...itemEdit,name:e.target.value})}/></label>
+                <label className="block text-xs">Страва<select className="block w-full bg-zinc-100 rounded-xl p-2 mt-1" value={itemEdit.dish_id} onChange={e=>setItemEdit({...itemEdit,dish_id:e.target.value})}><option value="">Без страви</option>{dishes.map(d=><option key={d.id} value={d.id}>{d.name}</option>)}</select></label>
+                <label className="block text-xs">Відповідальний за покупку<select className="block w-full bg-zinc-100 rounded-xl p-2 mt-1" value={itemEdit.responsible_participant_id} onChange={e=>setItemEdit({...itemEdit,responsible_participant_id:e.target.value})}><option value="">Без покупця</option>{participants.filter(p=>p.is_active||p.id===itemEdit.responsible_participant_id).map(p=><option key={p.id} value={p.id}>{p.display_name}</option>)}</select></label>
+                <div style={{display:'grid',gridTemplateColumns:'minmax(0,1fr) minmax(0,1fr)',gap:8}}><label className="text-xs">Кількість<input inputMode="decimal" disabled={['to_taste','as_needed'].includes(itemEdit.unit)} className="block w-full min-w-0 bg-zinc-100 rounded-xl p-2 mt-1" value={itemEdit.quantity} onChange={e=>setItemEdit({...itemEdit,quantity:e.target.value})}/></label><label className="text-xs">Одиниця{unitSelect(itemEdit.unit,unit=>setItemEdit({...itemEdit,unit}))}</label></div>
+                <button disabled={planningBusy||!itemEdit.name.trim()} className="w-full bg-zinc-900 text-white rounded-xl p-3 text-sm" onClick={async()=>{try{const {id,name,dish_id,responsible_participant_id}=itemEdit;if(await plan('update_shopping_item',{id,name:name.trim(),dish_id:dish_id||null,responsible_participant_id:responsible_participant_id||null,...quantity(itemEdit.quantity,itemEdit.unit)}))setItemEdit(null);}catch(e){setPlanningError(e.message);}}}>Зберегти</button>
+                {itemDeleteConfirm?<div className="flex gap-3 text-xs"><button disabled={planningBusy} className="text-rose-700" onClick={async()=>{if(await plan('delete_shopping_item',{id:itemEdit.id}))setItemEdit(null);}}>Так, видалити</button><button onClick={()=>setItemDeleteConfirm(false)}>Скасувати</button></div>:<button className="text-xs text-rose-700" onClick={()=>setItemDeleteConfirm(true)}>Видалити позицію</button>}
+              </div></div>}
             </div>
           )}
 
