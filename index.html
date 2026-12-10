@@ -761,6 +761,9 @@ async function api(action, params = {}) {
       const [ingUnit,setIngUnit]=useState('g');
       const [directUnit,setDirectUnit]=useState('pcs');
       const [groups,setGroups]=useState([]);
+      const [expandedGroups,setExpandedGroups]=useState({});
+      const [groupsLoading,setGroupsLoading]=useState(false);
+      const groupCount=items=>new Set(items.map(i=>JSON.stringify([i.manual_group_id ? `manual:${i.manual_group_id}` : `name:${i.name.trim().toLowerCase().replace(/\s+/g," ")}`,({kg:"g",l:"ml"})[i.unit]||i.unit||"legacy"]))).size;
       const [groupIds,setGroupIds]=useState([]);
       const [groupName,setGroupName]=useState('');
       const units={g:'г',kg:'кг',ml:'мл',l:'л',pcs:'шт',pack:'уп.',tsp:'ч.л.',tbsp:'ст.л.',to_taste:'за смаком',as_needed:'за потреби'};
@@ -773,8 +776,8 @@ async function api(action, params = {}) {
       const editName=(action,item)=>{const name=window.prompt('Назва',item.name);if(name?.trim())plan(action,{id:item.id,name:name.trim()});};
       const editQuantity=item=>{const raw=window.prompt('Кількість',String(item.quantity??''));if(raw!==null)try{plan('update_shopping_item',{id:item.id,...quantity(raw,item.unit)});}catch(e){setPlanningError(e.message);}};
       const del=(action,id)=>{if(window.confirm('Видалити позицію?'))plan(action,{id});};
-      useEffect(()=>{let stop=false;setGroups([]);if(activeEventId&&activeTab==='shopping')api('get_shopping',{event_id:activeEventId,payload:{participant_id:selectedBasket==='all'?null:selectedBasket}}).then(r=>{if(!stop)setGroups(Array.isArray(r.data)?r.data:(r.data?.groups||[]));}).catch(e=>{if(!stop)setPlanningError(e.message);});return()=>{stop=true;};},[activeEventId,activeTab,selectedBasket,shoppingItems]);
-      useEffect(()=>{setGroupIds([]);setGroupName('');setPlanningError(null);},[activeEventId,selectedBasket]);
+      useEffect(()=>{let stop=false;setGroups([]);setGroupsLoading(false);if(activeEventId&&activeTab==='shopping'){setGroupsLoading(true);api('get_shopping',{event_id:activeEventId,payload:{participant_id:selectedBasket==='all'?null:selectedBasket}}).then(r=>{if(!stop)setGroups(Array.isArray(r.data)?r.data:(r.data?.groups||[]));}).catch(e=>{if(!stop)setPlanningError(e.message);}).finally(()=>{if(!stop)setGroupsLoading(false);});}return()=>{stop=true;};},[activeEventId,activeTab,selectedBasket,shoppingItems]);
+      useEffect(()=>{setGroupIds([]);setGroupName('');setExpandedGroups({});setPlanningError(null);},[activeEventId,selectedBasket]);
       const handleToggleShoppingItem = async (item) => {
         if (item.is_bought) {
           await supabase.from('shopping_items').update({ is_bought: false }).eq('id', item.id);
@@ -1280,10 +1283,10 @@ async function api(action, params = {}) {
           {activeTab === 'shopping' && (
             <div className="px-4 space-y-3.5 relative z-10">{planningError && <p className="bg-rose-50 text-rose-700 p-3 rounded-xl text-xs">{planningError}</p>}{planningBusy && <p className="text-xs">Зберігаємо...</p>}
               <div className="flex gap-1.5 overflow-x-auto pb-1 no-scrollbar">
-                <button onClick={() => setSelectedBasket('all')} className={`px-3.5 py-2 rounded-full text-xs font-semibold shrink-0 transition-all ${selectedBasket === 'all' ? 'bg-zinc-900 text-white shadow-xs' : 'bg-white/80 text-zinc-600 border border-white'}`}>Усі ({shoppingItems.length})</button>
+                <button onClick={() => setSelectedBasket('all')} className={`px-3.5 py-2 rounded-full text-xs font-semibold shrink-0 transition-all ${selectedBasket === 'all' ? 'bg-zinc-900 text-white shadow-xs' : 'bg-white/80 text-zinc-600 border border-white'}`}>Усі ({groupCount(shoppingItems)})</button>
                 {participants.map(p => {
                   const col = getColor(p.color_id);
-                  const count = shoppingItems.filter(i => i.responsible_participant_id === p.id).length;
+                  const count = groupCount(shoppingItems.filter(i => i.responsible_participant_id === p.id));
                   const active = selectedBasket === p.id;
                   return (
                     <button key={p.id} onClick={() => setSelectedBasket(p.id)} className={`px-3.5 py-2 rounded-full text-xs font-semibold shrink-0 transition-all flex items-center gap-1.5 ${active ? 'bg-zinc-900 text-white shadow-xs' : 'bg-white/80 text-zinc-600 border border-white'}`}>
@@ -1312,32 +1315,31 @@ async function api(action, params = {}) {
                 </div>
               )}
 
-              {groups.length>0&&<div className="bg-white rounded-[26px] p-4 space-y-2"><h3 className="font-bold text-sm">Зведений список</h3>{groups.map((g,i)=><div key={i} className="flex justify-between text-xs"><span>{g.name}</span><strong>{g.total_quantity??g.quantity??'—'} {units[g.base_unit]||g.base_unit}</strong></div>)}</div>}{groupIds.length>0&&<div className="bg-white rounded-2xl p-3 space-y-2"><input className="w-full bg-zinc-100 rounded-xl p-2 text-xs" placeholder="Спільна назва" value={groupName} onChange={e=>setGroupName(e.target.value)}/><div className="flex gap-2 text-xs"><button disabled={groupIds.length<2||!groupName.trim()} onClick={async()=>{if(await plan('group_shopping_items',{name:groupName.trim(),item_ids:groupIds}))setGroupIds([]);}}>Об’єднати</button><button onClick={async()=>{if(await plan('ungroup_shopping_items',{item_ids:groupIds}))setGroupIds([]);}}>Роз’єднати</button><button onClick={()=>setGroupIds([])}>Скасувати</button></div></div>}{filteredShopping.length === 0 ? (
-                <div className="bg-white/80 rounded-[26px] p-6 text-center border border-white"><div className="text-2xl mb-1.5">🛒</div><div className="text-sm font-semibold text-zinc-800">Список покупок порожній</div><p className="text-xs text-zinc-500 mt-1">Додай інгредієнти у вкладці «Меню» або натисни «+ Позиція» вище.</p></div>
-              ) : (
-                <div className="space-y-2">
-                  {filteredShopping.map(item => {
-                    const buyer = getParticipant(item.responsible_participant_id);
-                    const buyerColor = getColor(buyer.color_id);
-                    const linkedDish = getDishName(item.dish_id);
-                    return (
-                      <div key={item.id} className={`bg-white/85 backdrop-blur-md rounded-[22px] p-3.5 border border-white flex items-center justify-between gap-3 transition-opacity ${item.is_bought ? 'opacity-60' : ''}`}>
-                        <button disabled className="flex items-center gap-3 text-left flex-1 min-w-0">
-                          <div className={`w-6 h-6 rounded-full flex items-center justify-center shrink-0 transition-colors ${item.is_bought ? 'bg-emerald-500 text-white' : 'border-2 border-zinc-300 bg-white'}`}>{item.is_bought && <Icon name="Check" size={14} strokeWidth={3} />}</div>
-                          <div className="min-w-0">
-                            <div className={`text-sm font-semibold truncate ${item.is_bought ? 'line-through text-zinc-400' : 'text-zinc-900'}`}>{item.name} <span className="text-zinc-400 font-normal">· {item.amount}</span></div>
-                            <div className="flex items-center gap-1.5 mt-1 flex-wrap">
-                              <span className={`inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full border ${buyerColor.pill}`}><span className={`w-1.5 h-1.5 rounded-full ${buyerColor.dot}`} />{buyer.display_name}</span>
-                              {linkedDish && <span className="text-[10px] bg-zinc-100 text-zinc-500 px-2 py-0.5 rounded-full truncate max-w-[130px]">{linkedDish}</span>}
-                            </div>
-                          </div>
-                        </button>
-                        <div className="flex flex-col gap-1"><input type="checkbox" checked={groupIds.includes(item.id)} onChange={e=>setGroupIds(prev=>e.target.checked?[...prev,item.id]:prev.filter(id=>id!==item.id))}/><button onClick={()=>editName('update_shopping_item',item)}><Icon name="Pencil" size={13}/></button><button className="text-xs" onClick={()=>editQuantity(item)}>К-сть</button><select className="text-xs w-16" value={item.responsible_participant_id||''} onChange={e=>plan('update_shopping_item',{id:item.id,responsible_participant_id:e.target.value||null})}><option value="">—</option>{activeParticipants.map(p=><option key={p.id} value={p.id}>{p.display_name}</option>)}</select><button onClick={()=>del('delete_shopping_item',item.id)} className="text-zinc-300 hover:text-rose-500 p-1"><Icon name="Trash2" size={14} /></button></div>
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
+              {groupIds.length>0&&<div className="bg-white rounded-2xl p-3 space-y-2"><input className="w-full bg-zinc-100 rounded-xl p-2 text-xs" placeholder="Спільна назва" value={groupName} onChange={e=>setGroupName(e.target.value)}/><div className="flex gap-2 text-xs"><button disabled={groupIds.length<2||!groupName.trim()} onClick={async()=>{if(await plan('group_shopping_items',{name:groupName.trim(),item_ids:groupIds}))setGroupIds([]);}}>Об’єднати</button><button onClick={async()=>{if(await plan('ungroup_shopping_items',{item_ids:groupIds}))setGroupIds([]);}}>Роз’єднати</button><button onClick={()=>setGroupIds([])}>Скасувати</button></div></div>}
+              {groupsLoading ? <p className="text-xs text-zinc-500 p-3">Завантажуємо покупки...</p> : groups.length === 0 ? (
+                <div className="bg-white/80 rounded-[26px] p-6 text-center border border-white"><div className="text-2xl mb-1.5">🛒</div><div className="text-sm font-semibold text-zinc-800">{filteredShopping.length ? 'Не вдалося завантажити групи' : 'Список покупок порожній'}</div></div>
+              ) : groups.map((g,index)=>{
+                const key=JSON.stringify([g.group_key??g.name,g.base_unit,index]);
+                const rows=(g.items||[]).map(i=>({...shoppingItems.find(x=>x.id===i.id),...i}));
+                const open=!!expandedGroups[key];
+                const buyers=new Set(rows.map(i=>i.responsible_participant_id).filter(Boolean)).size;
+                const dishCount=new Set(rows.map(i=>i.dish_id).filter(Boolean)).size;
+                const total=g.total_quantity??g.quantity;
+                return <div key={key} className="bg-white/85 rounded-[22px] p-3.5 border border-white space-y-3">
+                  <button type="button" aria-expanded={open} onClick={()=>setExpandedGroups(prev=>({...prev,[key]:!open}))} className="flex items-center gap-3 w-full text-left min-w-0">
+                    <span className="w-6 h-6 rounded-full border-2 border-zinc-300 shrink-0 flex items-center justify-center">{g.status==='bought'&&<Icon name="Check" size={14}/>}</span>
+                    <span className="flex-1 min-w-0"><span className="block text-sm font-bold break-words">{g.name}</span><span className="block text-[10px] text-zinc-500">Покупців: {buyers} · Страв: {dishCount}</span></span>
+                    <span className="text-sm font-bold text-right shrink-0">{total!=null?Number(total).toLocaleString('uk-UA',{maximumFractionDigits:3}):''} {units[g.base_unit]|| (g.base_unit==='legacy'?'':g.base_unit)}</span><Icon name={open?'ChevronUp':'ChevronDown'} size={16}/>
+                  </button>
+                  {open&&<div className="border-t border-zinc-100 pt-2 space-y-3">{rows.map(item=>{
+                    const buyer=getParticipant(item.responsible_participant_id);const col=getColor(buyer.color_id);const dish=getDishName(item.dish_id);
+                    return <div key={item.id} className="space-y-2 border-b border-zinc-100 pb-2 last:border-0">
+                      <div className="flex items-center gap-2"><span className={`w-2 h-2 rounded-full shrink-0 ${col.dot}`}/><div className="flex-1 min-w-0"><div className="text-xs font-semibold break-words">{item.responsible_participant_id?buyer.display_name:'Без покупця'}</div><div className="text-[10px] text-zinc-500 break-words">{dish||'Окрема покупка'} · {item.name}</div></div><strong className="text-xs shrink-0">{item.amount}</strong></div>
+                      <div className="flex flex-wrap items-center gap-2 text-xs"><label className="flex items-center gap-1"><input type="checkbox" checked={groupIds.includes(item.id)} onChange={e=>setGroupIds(prev=>e.target.checked?[...prev,item.id]:prev.filter(id=>id!==item.id))}/> Групувати</label><button aria-label="Редагувати назву" onClick={()=>editName('update_shopping_item',item)}><Icon name="Pencil" size={14}/></button><button onClick={()=>editQuantity(item)}>К-сть</button><select aria-label="Покупець" className="min-w-0 max-w-full bg-zinc-100 rounded-lg p-1" value={item.responsible_participant_id||''} onChange={e=>plan('update_shopping_item',{id:item.id,responsible_participant_id:e.target.value||null})}><option value="">—</option>{participants.filter(p=>p.is_active||p.id===item.responsible_participant_id).map(p=><option key={p.id} value={p.id}>{p.display_name}</option>)}</select><button aria-label="Видалити" onClick={()=>del('delete_shopping_item',item.id)} className="text-zinc-400"><Icon name="Trash2" size={14}/></button></div>
+                    </div>;
+                  })}</div>}
+                </div>;
+              })}
             </div>
           )}
 
