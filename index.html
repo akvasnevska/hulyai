@@ -764,7 +764,7 @@ async function api(action, params = {}) {
       const [groupIds,setGroupIds]=useState([]);
       const [groupName,setGroupName]=useState('');
       const units={g:'г',kg:'кг',ml:'мл',l:'л',pcs:'шт',pack:'уп.',tsp:'ч.л.',tbsp:'ст.л.',to_taste:'за смаком',as_needed:'за потреби'};
-      const unitSelect=(v,set)=> <select className="text-xs bg-zinc-100 rounded-xl" value={v} onChange={e=>set(e.target.value)}>{Object.entries(units).map(([k,n])=><option key={k} value={k}>{n}</option>)}</select>;
+      const unitSelect=(v,set)=> <select className="w-full min-w-0 text-xs bg-zinc-100 px-2 py-2 rounded-xl" value={v} onChange={e=>set(e.target.value)}>{Object.entries(units).map(([k,n])=><option key={k} value={k}>{n}</option>)}</select>;
       const quantity=(raw,unit)=>{if(['to_taste','as_needed'].includes(unit))return {quantity:null,unit};const n=Number(raw.replace(',','.'));if(!raw.trim()||!Number.isFinite(n)||n<=0)throw Error('Вкажи додатну кількість');return {quantity:n,unit};};
       const plan=async(action,payload)=>{if(!activeEvent||planningBusy)return false;setPlanningBusy(true);setPlanningError(null);let saved=false;try{const event_id=activeEvent.id;await api(action,{event_id,payload});saved=true;const r=await api('get_planning',{event_id,payload:{}});setDishes(r.data?.dishes||[]);setShoppingItems(r.data?.shopping_items||[]);setEvents(prev=>prev.map(e=>e.id===event_id?{...e,dishesCount:(r.data?.dishes||[]).length}:e));return true;}catch(e){setPlanningError((saved?'Збережено, відкрий подію повторно: ':'')+e.message);return saved;}finally{setPlanningBusy(false);}};
       const handleAddDish=async()=>{if(newDishName.trim()&&await plan('add_dish',{name:newDishName.trim(),responsible_participant_id:newDishResp||activeParticipants[0]?.id||null})){setNewDishName('');setShowAddDish(false);}};
@@ -1261,9 +1261,9 @@ async function api(action, params = {}) {
                           </div>
                         ))}
                         {addingIngToDishId === dish.id ? (
-                          <div className="flex items-center gap-1.5 pt-1.5">
-                            <input autoFocus placeholder="Продукт" value={newIngName} onChange={e => setNewIngName(e.target.value)} className="flex-1 text-xs bg-zinc-100 px-3 py-2 rounded-xl focus:outline-none" />
-                            <input placeholder="К-сть" value={newIngAmount} onChange={e => setNewIngAmount(e.target.value)} className="w-20 text-xs bg-zinc-100 px-2.5 py-2 rounded-xl focus:outline-none" />{unitSelect(ingUnit,setIngUnit)}
+                          <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] gap-1.5 pt-1.5">
+                            <input autoFocus placeholder="Продукт" value={newIngName} onChange={e => setNewIngName(e.target.value)} className="col-span-3 w-full min-w-0 text-xs bg-zinc-100 px-3 py-2 rounded-xl focus:outline-none" />
+                            <input inputMode="decimal" placeholder="К-сть" value={newIngAmount} onChange={e => setNewIngAmount(e.target.value)} className="w-full min-w-0 text-xs bg-zinc-100 px-2.5 py-2 rounded-xl focus:outline-none" />{unitSelect(ingUnit,setIngUnit)}
                             <button onClick={() => handleAddIngredient(dish)} className="p-2 bg-zinc-900 text-white rounded-xl"><Icon name="Check" size={14} /></button>
                           </div>
                         ) : (
@@ -1300,13 +1300,13 @@ async function api(action, params = {}) {
 
               {showAddDirectItem && (
                 <div className="bg-white rounded-[26px] p-4 border border-white shadow-md space-y-2.5">
-                  <div className="flex gap-2">
-                    <input type="text" placeholder="Назва (напр. Лід або Просекко)" value={directItemName} onChange={e => setDirectItemName(e.target.value)} className="flex-1 text-xs font-medium bg-zinc-100 px-3.5 py-2.5 rounded-xl focus:outline-none" />
-                    <input type="text" placeholder="К-сть" value={directItemAmount} onChange={e => setDirectItemAmount(e.target.value)} className="w-20 text-xs font-medium bg-zinc-100 px-3.5 py-2.5 rounded-xl focus:outline-none" />{unitSelect(directUnit,setDirectUnit)}
+                  <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-2">
+                    <input type="text" placeholder="Назва (напр. Лід або Просекко)" value={directItemName} onChange={e => setDirectItemName(e.target.value)} className="col-span-2 w-full min-w-0 text-xs font-medium bg-zinc-100 px-3.5 py-2.5 rounded-xl focus:outline-none" />
+                    <input type="text" inputMode="decimal" placeholder="К-сть" value={directItemAmount} onChange={e => setDirectItemAmount(e.target.value)} className="w-full min-w-0 text-xs font-medium bg-zinc-100 px-3.5 py-2.5 rounded-xl focus:outline-none" />{unitSelect(directUnit,setDirectUnit)}
                   </div>
                   <div className="flex items-center gap-2">
                     <span className="text-xs text-zinc-500">Кошик:</span>
-                    <select value={directItemResp} onChange={e => setDirectItemResp(e.target.value)} className="flex-1 text-xs font-semibold bg-zinc-100 px-3 py-2 rounded-xl">{activeParticipants.map(p => <option key={p.id} value={p.id}>{p.display_name}</option>)}</select>
+                    <select value={directItemResp} onChange={e => setDirectItemResp(e.target.value)} className="flex-1 min-w-0 text-xs font-semibold bg-zinc-100 px-3 py-2 rounded-xl">{activeParticipants.map(p => <option key={p.id} value={p.id}>{p.display_name}</option>)}</select>
                     <button onClick={handleAddDirectItem} className="px-4 py-2 bg-zinc-900 text-white text-xs font-semibold rounded-full">Додати</button>
                   </div>
                 </div>
