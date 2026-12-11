@@ -64,3 +64,6 @@ SQL 014 `014_dynamic_expense_split` successfully applied to production Supabase,
 
 ## UI Sprint 001 A — candidate (2026-12-11)
 UI-001/002 implemented on branch ui/sprint-001-a from merged PR #8. Countdown copy simplified, event list format badge removed, smaller currency above title. Only two HTML lines changed; finance/API/SQL untouched. Static diff verified; JSX parser and Telegram runtime pending. Merge/deploy requires owner approval. UI-003 separate after acceptance; UI-004 deferred.
+
+## UI Sprint 001 B — draft candidate
+UI-003: optional type-specific presets/custom details, guest invitation card, organizer editor; atomic creation via SQL 015 and API with legacy fallback. 27 helper round-trip cases passed (representative gift options); SQL execution, full JSX/TS parsing, permissions and Telegram runtime pending. No production changes. Do not merge/deploy before QA and owner approval. UI-001 A owner 7/7 PASS recorded separately in PR #10.
