@@ -1,0 +1,32 @@
+# Історія змін
+
+Реконструкція з доступної історії; точні дати/commit hashes не відомі. SQL та frontend мають різні namespace.
+
+| Версія | Зміни |
+|---|---|
+| 001_lockdown_database | RLS/revoke семи таблиць, direct browser access закрито |
+| 002_profiles_roles_sessions | очистка за дозволом, nullable Telegram ID, roles/profile/owner, sessions |
+| 003_create_event | atomic create RPC |
+| 004_join_event | join RPC |
+| 005_invitations_rsvp | invitation table/settings |
+| 006_invitation_response_logic | preview/respond/accepted join |
+| 007_participant_management | role/ownership RPC |
+| 008_participant_lifecycle | inactive/restore/manual guests, protect history |
+| 009_event_planning | structured quantity, auto/manual grouping, planning RPC |
+| 010_financial_engine | cents, splits, expense_items, settlements, history, idempotency, revisions |
+| 011_invitation_management | settings/link rotation/leave |
+| 012_fix_service_role_permissions | service_role grants, auth fix |
+| 013_independent_shopping_status | standalone bought toggle, no finance |
+| 012.1 | auth client, list events, no demo identity |
+| 012.2 | event CRUD, load via API, realtime residue and FK fixes |
+| 012.3 | participant UI, manual guest mint, roles/ownership |
+| 012.4 | planning/shopping API, structured units |
+| 012.4.1 | first narrow form fix, insufficient |
+| 012.4.2 | inline layout fix, tested |
+| 012.4.3 | grouped collapsed shopping cards, expanded rows |
+| 012.4.4 | unified edit modal, remove manual grouping UI, bought indicators only, 21/21 |
+| 012.4.5 | independent working toggles, 19/19 |
+| 012.5.1 | expense CRUD/void/splits via API, candidate, 0 syntax diagnostics, not live tested |
+| Sprint 000 | documentation only, development paused |
+
+Не вважати candidate релізом. Немає нових SQL/API/HTML змін у Sprint 000.

@@ -1,0 +1,24 @@
+# Контрольна точка — 2026-12-11
+
+**Sprint 000: аудит і документація. Розробка призупинена.** Останній підтверджений baseline 012.4.5 (19/19). Кандидат 012.5.1 створений, синтаксис перевірено повторно (0 parse diagnostics), deploy/live test не підтверджені. Попередній PROJECT_STATE.md узгоджується з цією точкою, але не замінює source.
+
+## Конкретний наступний крок після Sprint 000
+1. Завершити setup Project: завантажити 11 Markdown у спільні джерела, PROJECT_INSTRUCTIONS.md використати як глобальні інструкції (вручну). Не створено чати/не змінено налаштування автоматично.
+2. Перевірити, що актуальний GitHub index.html відповідає останньому тестованому baseline або вже розгорнутому кандидату. Зберегти актуальний export Edge Functions і schema/migrations; не підміняти deployed API локальним API-011, бо він не містить 013 patch.
+3. Якщо 012.5.1 ще не розгорнуто — замінити index.html повним кандидатом через GitHub browser. За попереднім планом SQL/API не змінювати для цього етапу; спершу звірити фактичний deployed API.
+4. Виконати TEST_012_05_1 (23 пункти) у TESTING.md. При помилці зафіксувати точний сценарій/скриншот/response без секретів; не переходити далі до виправлення.
+5. Лише після pass — 012.5.2 balances; потім 012.5.3 settlements. Перед settlement UI звірити дату/права, перед зміною inactive policy отримати рішення власниці.
+
+## Джерела та межі аудиту
+Доступна історія поточного чату, резюме старіших етапів, дві короткі project conversations (організація/айдентика), PROJECT_STATE.md, локальні HTML/API/SQL/CSV. Прямо прочитані актуальний candidate (ключові секції), API-011 (контракти), SQL 010/011, обидва TEST SQL, CSV первинної схеми. Не здійснено повного построкового review всіх старих HTML/API, скриншоти не переглянуті в цьому аудиті, оригінали всіх ранніх чатів/міграцій відсутні. Не перевірено live GitHub/Supabase/Telegram. Ранні факти позначені як історія, не незалежна верифікація. Аудит максимально деталізує доступні підтверджені відомості, але не є повним security review.
+
+## Невирішені питання
+Inactive participants on add_expense, settlement actual date and void rights, legacy links, deployed API export, current schema/grants, real multiuser tests, final brand identity. Див. DECISIONS/ROADMAP. Не прийнято нових продуктових або архітектурних рішень.
+
+## Знімок файлів (SHA256 для ідентифікації, не доказ deploy)
+- `hulyai-012.4.5/index.html`: `2296908bb83796563d693e92af94242c49385a7deb0c4b64a79b2f1cac68467c`
+- `hulyai-012.5.1/index.html`: `b4cc42653079012f81d3162708fc3f4d5c6b4564eef28905fee9e12370214c91`
+- `hulyai-api-011.ts`: `69f1459b03c7ed3052781798a5c20be206213bb20a44adeaa4a42b10068653ea`
+- `010_financial_engine.sql`: `64e6540dfd536b3d7c14749c4f06da9fb0aa5881606bc49e571e9f5cd44d0f0a`
+- `011_invitation_management.sql`: `91fbed4278800dcd8b9a689ec1be563353716c9268d676a29c3dfe159b0e33d0`
+- `PROJECT_STATE.md`: `bb565bc18ca9596ae7f306289fc0086e28a829d292cc9847ac170a48e75ff572`

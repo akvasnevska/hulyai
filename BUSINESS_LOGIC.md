@@ -1,0 +1,21 @@
+# Бізнес-логіка
+
+## Події та ролі
+Подія має назву, тип, валюту, дату/час, локацію, dress code, тему, концепцію подарунків. Валюта PLN/UAH, редагування валюти вимкнено. Owner створюється разом з подією; owner/coorg редагують деталі; owner видаляє/передає ownership (старий owner стає coorg). Coorg може змінювати ролі, включно з власною, крім owner. Ручні гості без profile не можуть стати coorg/owner. Активний owner обов'язковий. Coorg видаляє member, owner може видалити coorg; деактивація скидає роль до member. Відновлення зберігає історію. Planning API за історією допускає активних учасників; не звужувати права без рішення.
+
+## RSVP
+Reusable invite_code, preview створює pending, accepted → join; maybe/declined не створюють membership. Уже активний учасник не може просто змінити RSVP на nonaccepted; leave_event деактивує і ставить declined; owner спершу передає власність. Повторний вступ після виходу потребує restore організатором за поточною історією. Видалений організатором учасник може зберегти accepted RSVP — UX ще не вирішено. 011: активний учасник отримує link якщо enabled; owner/coorg update message/template/enabled, rotate, stats. Message <=2000, template regex [a-z0-9_-]{1,40}. Старий link після rotate недійсний. UI ще не інтегровано повністю.
+
+## Меню та кошик
+Страва має відповідального; інгредієнт за замовчуванням успадковує активного відповідального страви; зміна кухаря не перепризначає існуючі продукти. Прямі покупки можуть не мати dish_id. Одиниці g/kg/ml/l/pcs/pack/tsp/tbsp/to_taste/as_needed; для останніх quantity null, для числових >0. Нормалізація назви lower/trim/collapse whitespace; kg→g, l→ml; різні несумісні одиниці не сумуються. Групи мають total/bought/remaining quantity, counts, status pending/partial/bought; персональний фільтр. Ручні групи legacy. Редагування підпозиції: назва, страва або без страви, відповідальний, кількість/одиниця; видалення в модалці. Куплені позиції не редагуються/видаляються до відновлення; видалення страви з купленими/linked items блокується. 013 set status приймає 1..500 UUID, boolean, active membership, event lock, усі items same event, без фінансових дій. Один клік, повторний відновлює, група куплена лише коли всі куплені; сірі внизу; груповий toggle. Персональні кошики — фільтр, не копії даних.
+
+## Витрати
+Назва 1..150, comment <=1000, amount_cents integer 1..1e9, дата, payer, 1..500 унікальних participants same event. Default equal active; selected equal — ті ж server equal, явні IDs; manual shares object UUID→integer cents >=0, сума точно дорівнює amount. Сервер сортує UUID, ділить цілу суму, залишок по 1 копійці першим. 10000/3 = 3334+3333+3333. Не використовувати float для розподілу. Витрата зберігає snapshots splits, зміна membership не перераховує. Нові витрати SQL тільки active payer/participants; update допускає inactive — розбіжність з ранішою вимогою ручного вибору. Author/payer/admin active можуть update/void, revision обов'язкова. Void soft, не фізичне delete. History before/after. request_id ідентичний payload повертає попередній результат; повтор ID з іншим payload conflict. Кандидат генерує новий UUID на кожну спробу — ambiguous retry ризик.
+
+## Баланси та повернення
+Server balance_cents = paid - share + sent - received. Positive — мають повернути, negative — винен. Сума балансів = 0. Total_cents лише nonvoid expenses. Наприклад 300/150/0 витрат на трьох, кожен share 150: +150/0/-150. Повернення 100 від третього першому → +50/0/-50, total 450 незмінний. Рекомендовані маршрути не зобов'язання; алгоритм UI ще не реалізований. Не заявляти математичний мінімум без доказу.
+
+Settlement: довільні різні from/to same event, включно з inactive, amount positive integer cents; не обмежено рекомендованим боргом. Будь-який active actor створює, author/from/admin скасовує за SQL. Фактичний платіж відбувається поза app. Повернення можна скасувати, не редагувати напряму (поточний API); history. Дата факту потрібна, але відсутня в schema/API. Нові/змінені витрати не стирають settlements. Не робити подвійного підтвердження.
+
+## Legacy фінансові зв'язки
+010 add/update/void expense може змінювати is_bought для expense_items. MVP UI завжди item_ids:[]; 013 статус не чіпає finance. Якщо існують старі linked records, поведінка при update/void потребує аудиту. Не видаляти дані/інфраструктуру самовільно.
