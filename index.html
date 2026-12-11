@@ -181,6 +181,14 @@ async function api(action, params = {}) {
       },
     };
 
+    const DETAIL_FIELDS = [{key:'dress_code',label:'Дрескод',icon:'Shirt'},{key:'theme',label:'Вайб',icon:'Flame'},{key:'gift_concept',label:'Подарунки',icon:'Gift'}];
+    const detailOptions = (type,key) => key === 'gift_concept' ? (EVENT_THEMES[type] || EVENT_THEMES.new_year).giftOptions.map(o=>({value:o.id,label:o.title})) : (type==='birthday' ? (key==='dress_code'?['Святковий кежуал','Коктейльний стиль','Усе, в чому комфортно']:['Тости, свічки на торті та улюблені треки','Танці та караоке','Камерна вечеря з друзями']) : (key==='dress_code'?['Сяючий кежуал','Новорічні светри','Піжамна вечірка']:['Мандарини, ігристе та настільні ігри','Танці до ранку','Затишний вечір із друзями'])).map(v=>({value:v,label:v}));
+    const detailDraft = (type,key,value) => !value ? {choice:'',custom:''} : detailOptions(type,key).some(o=>o.value===value) ? {choice:value,custom:''} : {choice:'custom',custom:key==='gift_concept'&&value.startsWith('custom:')?value.slice(7):value};
+    const detailValue = (key,draft) => draft?.choice==='custom' ? (draft.custom.trim() ? (key==='gift_concept'?'custom:':'')+draft.custom.trim():null) : draft?.choice || null;
+    const DetailInput = ({type,field,draft,onChange}) => {
+      const d=draft||{choice:'',custom:''};
+      return <div className="space-y-1.5"><label className="text-xs font-semibold text-zinc-500">{field.label}</label><select aria-label={field.label} value={d.choice} onChange={e=>onChange({choice:e.target.value,custom:d.custom})} className="w-full px-3 py-3 rounded-2xl bg-zinc-100 text-sm"><option value="">Не обрано</option>{detailOptions(type,field.key).map(o=><option key={o.value} value={o.value}>{o.label}</option>)}<option value="custom">Своє:</option></select>{d.choice==='custom'&&<textarea aria-label={field.label+' — своє'} rows={2} maxLength={field.key==='gift_concept'?493:500} value={d.custom} onChange={e=>onChange({...d,custom:e.target.value})} placeholder="Напиши свій варіант…" className="w-full px-3 py-2 rounded-2xl bg-zinc-100 text-sm"/>}</div>;
+    };
     const UPCOMING_TYPES = [{ id: 'boardgames', label: 'Настолки', emoji: '🎲' }, { id: 'bbq', label: 'Шашлики', emoji: '🍢' }];
     const CURRENCIES = { PLN: { code: 'PLN', symbol: 'zł' }, UAH: { code: 'UAH', symbol: '₴' } };
 
@@ -264,6 +272,9 @@ async function api(action, params = {}) {
       const [newEventCurrency, setNewEventCurrency] = useState('PLN');
       const [newEventDateIso, setNewEventDateIso] = useState('2026-12-31T20:00');
       const [creatingEvent, setCreatingEvent] = useState(false);
+      const [newDetails,setNewDetails] = useState({});
+      const [detailEditor,setDetailEditor] = useState(null);
+      const [detailSaving,setDetailSaving] = useState(false);
 
       const [eventToDelete, setEventToDelete] = useState(null);
       const [deletingEvent, setDeletingEvent] = useState(false);
@@ -531,6 +542,7 @@ async function api(action, params = {}) {
             title: newEventTitle.trim() || tpl.defaultTitle,
             event_type: newEventType,
             currency: newEventCurrency,
+            details: {date_time:formattedDate,target_iso:iso,location:tpl.defaultLocation,...Object.fromEntries(DETAIL_FIELDS.map(f=>[f.key,detailValue(f.key,newDetails[f.key])]))},
           });
 
           const created = result.event;
@@ -543,18 +555,6 @@ async function api(action, params = {}) {
 
           setShowCreateModal(false);
           setNewEventTitle('');
-
-          await api('update_event', {
-            event_id: created.id,
-            updates: {
-              date_time: formattedDate,
-              target_iso: iso,
-              location: tpl.defaultLocation,
-              dress_code: tpl.defaultDressCode,
-              theme: tpl.defaultTheme,
-              gift_concept: tpl.giftOptions[0].id,
-            },
-          });
 
           await fetchUserEvents(tgUser.telegram_id, created.id);
 
@@ -898,7 +898,7 @@ async function api(action, params = {}) {
                 <div className="bg-white/80 rounded-[26px] p-4 mb-4 border border-white text-center"><div className="text-xs font-medium text-zinc-500">Поки немає запланованих подій з датою</div></div>
               )}
 
-              <button onClick={() => { setNewEventType('new_year'); setNewEventTitle(''); setShowCreateModal(true); }} className="w-full py-4 px-5 rounded-[24px] bg-zinc-900 text-white font-semibold text-sm flex items-center justify-between shadow-lg shadow-zinc-900/15 active:scale-[0.98] transition-all mb-6">
+              <button onClick={() => { setNewEventType('new_year'); setNewEventTitle(''); setNewDetails({}); setShowCreateModal(true); }} className="w-full py-4 px-5 rounded-[24px] bg-zinc-900 text-white font-semibold text-sm flex items-center justify-between shadow-lg shadow-zinc-900/15 active:scale-[0.98] transition-all mb-6">
                 <div className="flex items-center gap-3"><span className="w-8 h-8 rounded-full bg-white text-zinc-900 flex items-center justify-center"><Icon name="Plus" size={18} strokeWidth={2.5} /></span><span>Заплануй наступну вечірку</span></div>
                 <Icon name="ArrowRight" size={18} className="text-zinc-400" />
               </button>
@@ -955,7 +955,7 @@ async function api(action, params = {}) {
                     <label className="text-xs font-semibold text-zinc-500 block mb-2">Формат івенту</label>
                     <div className="grid grid-cols-2 gap-2.5 mb-2">
                       {Object.values(EVENT_THEMES).map(t => (
-                        <button key={t.id} type="button" onClick={() => setNewEventType(t.id)} className={`p-3.5 rounded-2xl border-2 text-left transition-all ${newEventType === t.id ? 'border-zinc-900 bg-zinc-900 text-white shadow-sm' : 'border-zinc-100 bg-zinc-50/80 text-zinc-800'}`}>
+                        <button key={t.id} type="button" onClick={() => {if(t.id!==newEventType){setNewEventType(t.id);setNewDetails({});}}} className={`p-3.5 rounded-2xl border-2 text-left transition-all ${newEventType === t.id ? 'border-zinc-900 bg-zinc-900 text-white shadow-sm' : 'border-zinc-100 bg-zinc-50/80 text-zinc-800'}`}>
                           <div className="text-2xl mb-1">{t.emoji}</div><div className="text-xs font-bold">{t.label}</div>
                         </button>
                       ))}
@@ -987,6 +987,7 @@ async function api(action, params = {}) {
                       </div>
                     </div>
                   </div>
+                  <div className="space-y-3 mb-5"><div className="text-sm font-bold">Деталі атмосфери <span className="font-normal text-zinc-400 text-xs">· необов’язково</span></div>{DETAIL_FIELDS.map(f=><DetailInput key={f.key} type={newEventType} field={f} draft={newDetails[f.key]} onChange={d=>setNewDetails(old=>({...old,[f.key]:d}))}/>)}</div>
                   <button onClick={handleCreateEvent} disabled={creatingEvent} className="w-full py-3.5 rounded-full bg-zinc-900 text-white font-semibold text-sm shadow-lg shadow-zinc-900/15 active:scale-[0.98] transition-all flex items-center justify-center gap-2 disabled:opacity-60">
                     {creatingEvent ? <Icon name="Loader2" size={16} className="animate-spin" /> : <span>Створити вечірку</span>}
                   </button>
@@ -1089,31 +1090,11 @@ async function api(action, params = {}) {
                 ))}
               </div>
 
-              <div className="bg-white/85 backdrop-blur-md rounded-[26px] p-4 border border-white space-y-3">
-                {[{ key: 'dress_code', label: 'Дрес-код', icon: 'Shirt', placeholder: 'Додати дрес-код...' }, { key: 'theme', label: 'Вайб / Тема', icon: 'Flame', placeholder: 'Додати тему вечірки...' }].map(({ key, label, icon, placeholder }) => (
-                  <div key={key} className="flex items-start gap-3">
-                    <div className="w-8 h-8 rounded-xl bg-zinc-100 flex items-center justify-center text-zinc-700 shrink-0 mt-0.5"><Icon name={icon} size={15} /></div>
-                    <div className="flex-1 min-w-0">
-                      <div className="text-[11px] font-semibold text-zinc-400">{label}</div>
-                      {editingField === key ? (
-                        <div className="flex items-center gap-1.5 mt-1"><input autoFocus value={tempFieldValue} onChange={e => setTempFieldValue(e.target.value)} className="text-sm font-medium bg-zinc-100 rounded-xl px-2.5 py-1 w-full" /><button onClick={saveEdit} className="p-1.5 bg-zinc-900 text-white rounded-xl"><Icon name="Check" size={14} /></button></div>
-                      ) : (
-                        <div onClick={() => startEdit(key, activeEvent[key])} className="text-sm font-medium text-zinc-800 mt-0.5 cursor-pointer">{activeEvent[key] || <span className="text-zinc-400">{placeholder}</span>}</div>
-                      )}
-                    </div>
-                  </div>
-                ))}
-              </div>
-
-              <div className="bg-white/85 backdrop-blur-md rounded-[26px] p-4 border border-white">
-                <div className="flex items-center gap-2 text-xs font-bold text-zinc-800 mb-3"><Icon name="Gift" size={15} /><span>Формат подарунків</span></div>
-                <div className="grid grid-cols-2 gap-2">
-                  {theme.giftOptions.map(opt => (
-                    <button key={opt.id} onClick={() => updateEventField('gift_concept', opt.id)} className={`text-left px-3.5 py-2.5 rounded-2xl text-xs font-semibold transition-all border ${activeEvent.gift_concept === opt.id ? 'bg-zinc-900 text-white border-zinc-900' : 'bg-zinc-50/90 text-zinc-700 border-zinc-200/70'}`}>{opt.title}</button>
-                  ))}
-                </div>
-                <p className="text-xs text-zinc-500 mt-3 leading-relaxed bg-zinc-50/80 p-3 rounded-2xl">{theme.giftOptions.find(o => o.id === activeEvent.gift_concept)?.desc}</p>
-              </div>
+              {(canManageParticipants || DETAIL_FIELDS.some(f=>activeEvent[f.key]?.trim())) && <div className="bg-white/85 backdrop-blur-md rounded-[26px] p-4 border border-white space-y-4">
+                <div className="flex items-center justify-between"><div className="text-sm font-bold">Деталі вечірки</div>{canManageParticipants&&<button className="text-xs font-semibold text-zinc-600 flex items-center gap-1" onClick={()=>setDetailEditor({eventId:activeEvent.id,drafts:Object.fromEntries(DETAIL_FIELDS.map(f=>[f.key,detailDraft(activeEvent.event_type,f.key,activeEvent[f.key])]))})}><Icon name="Pencil" size={14}/>Редагувати</button>}</div>
+                {DETAIL_FIELDS.filter(f=>activeEvent[f.key]?.trim()).map(f=>{const value=activeEvent[f.key];const opt=f.key==='gift_concept'?theme.giftOptions.find(o=>o.id===value):null;return <div key={f.key} className="flex gap-3"><div className="w-8 h-8 rounded-xl bg-zinc-100 flex items-center justify-center shrink-0"><Icon name={f.icon} size={15}/></div><div className="min-w-0 flex-1"><div className="text-[11px] font-semibold text-zinc-400">{f.label}</div><div className="text-sm font-medium whitespace-pre-wrap break-words">{opt?.title || (f.key==='gift_concept'&&value.startsWith('custom:')?value.slice(7):value)}</div>{opt&&<p className="text-xs text-zinc-500 mt-1 leading-relaxed">{opt.desc}</p>}</div></div>;})}
+              </div>}
+              {detailEditor?.eventId===activeEvent.id&&canManageParticipants&&ReactDOM.createPortal(<div className="fixed inset-0 z-[100] bg-zinc-950/40 flex items-center justify-center p-3" style={{height:'100dvh'}}><div className="bg-white rounded-[28px] w-full max-w-md max-h-full min-h-0 flex flex-col p-5"><div className="flex justify-between mb-3"><h3 className="font-bold">Деталі вечірки</h3><button disabled={detailSaving} onClick={()=>setDetailEditor(null)}><Icon name="X" size={20}/></button></div><div className="flex-1 min-h-0 overflow-y-auto space-y-3">{DETAIL_FIELDS.map(f=><DetailInput key={f.key} type={activeEvent.event_type} field={f} draft={detailEditor.drafts[f.key]} onChange={d=>setDetailEditor(old=>({...old,drafts:{...old.drafts,[f.key]:d}}))}/>)}{dbError&&<p className="text-xs text-rose-600">{dbError}</p>}</div><button disabled={detailSaving} className="mt-4 shrink-0 w-full rounded-full bg-zinc-900 text-white py-3 text-sm font-semibold" onClick={async()=>{if(detailSaving)return;setDetailSaving(true);setDbError(null);const eventId=detailEditor.eventId;const updates=Object.fromEntries(DETAIL_FIELDS.map(f=>[f.key,detailValue(f.key,detailEditor.drafts[f.key])]));try{await api('update_event',{event_id:eventId,updates});setEvents(old=>old.map(e=>e.id===eventId?{...e,...updates}:e));setDetailEditor(null);}catch(e){setDbError(e.message);}finally{setDetailSaving(false);}}}>Зберегти</button></div></div>,document.body)}
 
               {/* PARTICIPANTS CARD */}
               <div className="bg-white/85 backdrop-blur-md rounded-[26px] p-4 border border-white">
