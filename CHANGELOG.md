@@ -66,3 +66,9 @@ Neon synthetic environment: copied exact deployed base create_hulyai_event defin
 
 ## UI-003 — release candidate QA
 GitHub Actions run 48805974085: full JSX/TypeScript syntax PASS. Mock create_event handler 11/11 PASS; helper round-trip 27/27 PASS; isolated SQL QA passed. Creation modal scroll body and persistent footer implemented. UI-001 A owner live 7/7 PASS. Await owner approval for SQL 015 → Edge API → frontend merge/deploy. Live Telegram, real API integration and finance/cart regression remain pending; not full MVP acceptance.
+
+## UI Sprint 002 — кандидат
+
+- UI-005. Dobbelspel передбачає три запаковані подарунки до 25 zł кожен.
+- UI-006. Страву можна створити без відповідального й призначити його пізніше.
+- UI-007. На події можна зберегти одне HTTPS-посилання з власною назвою й необов’язковим текстовим прев’ю. Міграція 016 додає таблицю, перевірку прав і транзакційне створення події разом із посиланням.

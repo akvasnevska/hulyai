@@ -52,6 +52,13 @@ POST /functions/v1/hulyai-api, body action + event_id + payload (не всі с�
 - get_planning/add_dish/update_dish/delete_dish/add_shopping_item/update_shopping_item/delete_shopping_item/group_shopping_items/ungroup_shopping_items → manage_hulyai_planning; get_shopping → get_hulyai_shopping; set_shopping_status → set_hulyai_shopping_status (013, код у чаті, відсутній в API-011).
 - get_finance/get_finance_history/add_expense/update_expense/void_expense/add_settlement/void_settlement → manage_hulyai_finance. get_finance повертає expenses (splits,item_ids), settlements, total_cents, balances. history потребує id. Mutations request_id UUID; expense update/void revision. API whitelist: title,amount_cents,paid_by_participant_id,expense_date,comment,split_mode,participant_ids,shares,item_ids,request_id; update + id/revision; settlement from_participant_id,to_participant_id,amount_cents,request_id; void settlement id/request_id. 403 Forbidden; 404 unavailable; 409 record changed/request reused/invalid purchased items; 400 invalid; 500 generic.
 
+### Посилання на подію (016, кандидат)
+
+- `create_event` приймає необов’язковий `link: { url, label?, preview_enabled? }`. При створенні з посиланням `create_hulyai_event_with_link` викликає RPC 015 та записує посилання в одній транзакції з подією, деталями й записом власника в учасниках. Запити без посилання використовують наявні RPC.
+- `get_event` повертає `event.event_link` після перевірки активної участі. `set_event_link` приймає `event_id` і такий самий об’єкт або `link: null` для видалення. Право власника чи співорганізатора перевіряється в API та повторно в RPC під блокуванням.
+- `event_links` має власний UUID, зовнішній ключ на подію з каскадним видаленням, RLS і доступ лише для `service_role`. Ліміт забезпечує `event_links_one_per_event`. Майбутня підтримка кількох посилань потребуватиме заміни цього обмеження, перевірки прав за тарифом, зміни контракту та інтерфейсу.
+- Прев’ю отримує лише текстові метадані через HTTPS на стандартному порту з перевіркою DNS, підключенням до перевіреної публічної IPv4-адреси та перевіркою TLS-сертифіката домену. Ліміт складає 2 перенаправлення, 2,5 секунди й 128 КіБ HTML. Для кожного перенаправлення перевірки повторюються. Якщо запит не вдається, посилання зберігається без метаданих. У браузері картка не завантажує сторонні зображення або HTML.
+
 ## Залежності
 Подія → membership → доступ до всіх модулів. Меню → ingredients → grouped shopping; фінанси → participants, currency, але не shopping у MVP. RSVP accepted → membership; inactive membership зберігає історію. Event lock у RPC серіалізує операції. Старі прямі event permission checks/write можуть мати race. Фінанси 010 ще містять legacy links, UI 012.5.1 надсилає item_ids: [].
 

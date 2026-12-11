@@ -1,5 +1,6 @@
 
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { makeEventLink, parseLinkInput } from "./event-link.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin":
@@ -157,14 +158,24 @@ if (body.action === "create_event") {
       cleanDetails[key] = typeof value === "string" ? value.trim() || null : null;
     }
   }
+  const linkInput = body.link == null ? null : parseLinkInput(body.link);
+  if (body.link != null && !linkInput) {
+    return respond({ error: "Invalid event link" }, 400);
+  }
+
+  const eventLink = linkInput ? await makeEventLink(linkInput) : null;
+  const rpc = eventLink
+    ? "create_hulyai_event_with_link"
+    : details === undefined ? "create_hulyai_event" : "create_hulyai_event_with_details";
   const { data, error } = await supabase.rpc(
-    details === undefined ? "create_hulyai_event" : "create_hulyai_event_with_details",
+    rpc,
     {
       p_profile_id: profileId,
       p_title: title.trim(),
       p_currency: currency,
       p_event_type: eventType.trim(),
-      ...(details === undefined ? {} : { p_details: cleanDetails }),
+      ...(eventLink || details !== undefined ? { p_details: cleanDetails } : {}),
+      ...(eventLink ? { p_link: eventLink } : {}),
     },
   );
 
@@ -182,6 +193,7 @@ if (body.action === "create_event") {
 if ([
   "get_event",
   "update_event",
+  "set_event_link",
   "delete_event",
 ].includes(body.action)) {
 
@@ -215,7 +227,7 @@ if ([
   if (body.action === "get_event") {
     const { data, error } = await supabase
       .from("events")
-      .select("*")
+      .select("*, event_links(url, label, preview_enabled, preview_title, preview_description)")
       .eq("id", eventId)
       .single();
 
@@ -223,11 +235,36 @@ if ([
       return respond({ error: "Could not load event" }, 500);
     }
 
+    const { event_links, ...event } = data;
     return respond({
       success: true,
-      event: data,
+      event: {
+        ...event,
+        event_link: (Array.isArray(event_links) ? event_links[0] : event_links) ?? null,
+      },
       my_role: membership.role,
     });
+  }
+
+  if (body.action === "set_event_link") {
+    if (!["owner", "coorganizer"].includes(membership.role)) {
+      return respond({ error: "Forbidden" }, 403);
+    }
+
+    const linkInput = parseLinkInput(body.link);
+    if (body.link !== null && !linkInput) {
+      return respond({ error: "Invalid event link" }, 400);
+    }
+
+    const { data, error } = await supabase.rpc("set_hulyai_event_link", {
+      p_profile_id: profileId,
+      p_event_id: eventId,
+      p_link: linkInput ? await makeEventLink(linkInput) : null,
+    });
+
+    if (error?.code === "42501") return respond({ error: "Forbidden" }, 403);
+    if (error) return respond({ error: "Could not save event link" }, 500);
+    return respond({ success: true, event_link: data });
   }
 
   // UPDATE EVENT
