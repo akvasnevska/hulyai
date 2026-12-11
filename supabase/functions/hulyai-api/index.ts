@@ -146,13 +146,25 @@ if (body.action === "create_event") {
     return respond({ error: "Invalid event data" }, 400);
   }
 
+  const details = body.details;
+  const cleanDetails: Record<string, string | null> = {};
+  if (details !== undefined) {
+    if (!details || typeof details !== "object" || Array.isArray(details)) return respond({ error: "Invalid details" }, 400);
+    for (const [key, value] of Object.entries(details)) {
+      if (!["location","date_time","target_iso","dress_code","theme","gift_concept"].includes(key) ||
+          (value !== null && (typeof value !== "string" || value.length > 500)) ||
+          (key === "target_iso" && value !== null && !Number.isFinite(Date.parse(value as string)))) return respond({ error: "Invalid details" }, 400);
+      cleanDetails[key] = typeof value === "string" ? value.trim() || null : null;
+    }
+  }
   const { data, error } = await supabase.rpc(
-    "create_hulyai_event",
+    details === undefined ? "create_hulyai_event" : "create_hulyai_event_with_details",
     {
       p_profile_id: profileId,
       p_title: title.trim(),
       p_currency: currency,
       p_event_type: eventType.trim(),
+      ...(details === undefined ? {} : { p_details: cleanDetails }),
     },
   );
 
