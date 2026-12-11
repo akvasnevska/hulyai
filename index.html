@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Гуляй! · 012.4.2</title>
+  <title>Гуляй! · 012.5.2</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <script src="https://cdn.tailwindcss.com"></script>
   <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
@@ -150,6 +150,8 @@ async function api(action, params = {}) {
     ];
     const getColor = (colorId) => PARTICIPANT_PALETTE.find(c => c.id === colorId) || PARTICIPANT_PALETTE[0];
 
+    const participantColor = p => { if(!p?.id)return getColor(p?.color_id); let h=0; for(const c of p.id)h=(Math.imul(h,31)+c.charCodeAt(0))>>>0; return PARTICIPANT_PALETTE[h%PARTICIPANT_PALETTE.length]; };
+    function suggestedTransfers(rows){const ids=new Set();let sum=0;for(const p of rows){if(ids.has(p.participant_id)||!Number.isSafeInteger(p.balance_cents))return null;ids.add(p.participant_id);sum+=p.balance_cents;if(!Number.isSafeInteger(sum))return null;}if(sum!==0)return null;const d=rows.filter(p=>p.balance_cents<0).map(p=>({id:p.participant_id,left:-p.balance_cents})),c=rows.filter(p=>p.balance_cents>0).map(p=>({id:p.participant_id,left:p.balance_cents}));let i=0,j=0;const out=[];while(i<d.length&&j<c.length){const n=Math.min(d[i].left,c[j].left);out.push({from:d[i].id,to:c[j].id,cents:n});d[i].left-=n;c[j].left-=n;if(!d[i].left)i++;if(!c[j].left)j++;}return out;}
     const EVENT_THEMES = {
       new_year: {
         id: 'new_year', label: 'Новий Рік', emoji: '🎄',
@@ -777,6 +779,9 @@ async function api(action, params = {}) {
       useEffect(()=>{setFinance(null);setExpenseForm(null);setVoidTarget(null);setFinanceError('');if(activeEventId)refreshFinance(activeEventId).catch(e=>{if(currentEventRef.current===activeEventId)setFinanceError(e.message);});},[activeEventId]);
       const currentFinance=finance?.eventId===activeEventId?finance:null;
       const settlementsData={totalSpent:Number(currentFinance?.total_cents||0)/100};
+      const balanceRows=Array.isArray(currentFinance?.balances)?currentFinance.balances:null;
+      const routes=balanceRows?suggestedTransfers(balanceRows):null;
+      const formatCents=n=>Number.isSafeInteger(n)?(n/100).toFixed(2):'—';
       const financeParts=participants.filter(p=>p.is_active||expenseForm?.id);
       const openExpense=(e=null)=>{setFinanceError('');setVoidTarget(null);setExpenseForm(e?{id:e.id,revision:e.revision,title:e.title,amount:Number(e.amount).toFixed(2),payer:e.paid_by_participant_id,date:e.expense_date,comment:e.comment||'',mode:e.split_mode==='manual'?'manual':'selected',ids:e.splits.map(x=>x.participant_id),shares:Object.fromEntries(e.splits.map(x=>[x.participant_id,(Number(x.share_cents)/100).toFixed(2)]))}:{title:'',amount:'',payer:participants.find(p=>p.is_active&&p.profile_id===tgUser?.id)?.id||participants.find(p=>p.is_active)?.id||'',date:localDay(),comment:'',mode:'all',ids:participants.filter(p=>p.is_active).map(p=>p.id),shares:{}});};
       const changeExpense=(patch)=>setExpenseForm(f=>({...f,...patch}));
@@ -1123,7 +1128,7 @@ async function api(action, params = {}) {
                 </div>}
                 <div className="space-y-2">
                   {activeParticipants.map(p=>{
-                    const col=getColor(p.color_id); const editing=editingParticipantId===p.id;
+                    const col=participantColor(p); const editing=editingParticipantId===p.id;
                     return <div key={p.id} className="py-2.5 px-3 rounded-2xl bg-zinc-50/80">
                       <div className="flex items-center justify-between gap-2">
                         <div className="flex items-center gap-2.5 min-w-0 flex-1">
@@ -1147,9 +1152,9 @@ async function api(action, params = {}) {
 
           {activeTab === 'menu' && (
             <div className="px-4 space-y-3.5 relative z-10">{planningError && <p className="bg-rose-50 text-rose-700 p-3 rounded-xl text-xs">{planningError}</p>}{planningBusy && <p className="text-xs">Зберігаємо...</p>}
-              <div className="flex items-center justify-between px-1">
-                <div><h2 className="font-bold text-base text-zinc-900">Святкове меню</h2><p className="text-xs text-zinc-500">Інгредієнти одразу летять у кошик кухаря</p></div>
-                <button onClick={() => { setNewDishResp(activeParticipants[0]?.id || ''); setShowAddDish(!showAddDish); }} className="px-4 py-2 rounded-full bg-zinc-900 text-white text-xs font-semibold flex items-center gap-1.5"><Icon name="Plus" size={14} /> Страва</button>
+              <div className="flex flex-wrap items-center justify-between gap-2 px-1">
+                <div className="min-w-0 flex-1 basis-40"><h2 className="font-bold text-base text-zinc-900">Святкове меню</h2><p className="text-xs text-zinc-500">Інгредієнти одразу летять у кошик кухаря</p></div>
+                <button onClick={() => { setNewDishResp(activeParticipants[0]?.id || ''); setShowAddDish(!showAddDish); }} className="shrink-0 px-4 py-2 rounded-full bg-zinc-900 text-white text-xs font-semibold flex items-center gap-1.5"><Icon name="Plus" size={14} /> Страва</button>
               </div>
               {showAddDish && (
                 <div className="bg-white rounded-[26px] p-4 border border-white shadow-md space-y-3">
@@ -1166,7 +1171,7 @@ async function api(action, params = {}) {
               ) : (
                 dishes.map(dish => {
                   const chef = getParticipant(dish.responsible_participant_id);
-                  const chefColor = getColor(chef.color_id);
+                  const chefColor = participantColor(chef);
                   const dishIngredients = shoppingItems.filter(i => i.dish_id === dish.id);
                   return (
                     <div key={dish.id} className="bg-white/85 backdrop-blur-md rounded-[26px] p-4 border border-white">
@@ -1211,7 +1216,7 @@ async function api(action, params = {}) {
               <div className="flex gap-1.5 overflow-x-auto pb-1 no-scrollbar">
                 <button onClick={() => setSelectedBasket('all')} className={`px-3.5 py-2 rounded-full text-xs font-semibold shrink-0 transition-all ${selectedBasket === 'all' ? 'bg-zinc-900 text-white shadow-xs' : 'bg-white/80 text-zinc-600 border border-white'}`}>Усі ({groupCount(shoppingItems)})</button>
                 {participants.map(p => {
-                  const col = getColor(p.color_id);
+                  const col = participantColor(p);
                   const count = groupCount(shoppingItems.filter(i => i.responsible_participant_id === p.id));
                   const active = selectedBasket === p.id;
                   return (
@@ -1257,7 +1262,7 @@ async function api(action, params = {}) {
                     <span className="text-sm font-bold text-right shrink-0">{total!=null?Number(total).toLocaleString('uk-UA',{maximumFractionDigits:3}):''} {units[g.base_unit]|| (g.base_unit==='legacy'?'':g.base_unit)}</span><Icon name={open?'ChevronUp':'ChevronDown'} size={16}/>
                   </button></div>
                   {open&&<div className="border-t border-zinc-100 pt-2 space-y-3">{rows.map(item=>{
-                    const buyer=getParticipant(item.responsible_participant_id);const col=getColor(buyer.color_id);const dish=getDishName(item.dish_id);
+                    const buyer=getParticipant(item.responsible_participant_id);const col=participantColor(buyer);const dish=getDishName(item.dish_id);
                     return <div key={item.id} className={`flex items-center gap-2 border-b border-zinc-100 pb-2 last:border-0 ${item.is_bought?'text-zinc-400':''}`}>
                       <button type="button" disabled={planningBusy} aria-label={item.is_bought?"Повернути до списку":"Позначити придбаним"} aria-pressed={!!item.is_bought} onClick={()=>handleToggleShoppingItem(item)} className={`w-8 h-8 rounded-full border-2 shrink-0 flex items-center justify-center ${item.is_bought?"bg-zinc-200 border-zinc-400":"border-zinc-300"}`}>{item.is_bought&&<Icon name="Check" size={14}/>}</button>
                       <div className="flex-1 min-w-0"><div className="flex items-center gap-2"><span className="text-xs font-semibold break-words">{item.responsible_participant_id?buyer.display_name:'Без покупця'}</span><button disabled={item.is_bought||planningBusy} aria-label="Редагувати позицію" onClick={()=>{setItemDeleteConfirm(false);setItemEdit({id:item.id,name:item.name,dish_id:item.dish_id||'',responsible_participant_id:item.responsible_participant_id||'',quantity:String(item.quantity??''),unit:item.unit||'pcs'});}} className="text-zinc-500 disabled:opacity-30"><Icon name="Pencil" size={14}/></button></div><div className="text-[10px] text-zinc-500 break-words">{dish||'Окрема покупка'} · {item.name}</div></div><strong className="text-xs shrink-0">{item.amount}</strong>
@@ -1279,14 +1284,16 @@ async function api(action, params = {}) {
           )}
 
           {activeTab === 'expenses' && (
-            <div className="space-y-3 pb-24">
-              <div className="bg-white/90 rounded-[26px] p-4 border border-white"><div className="text-xs text-zinc-500">Загальні витрати</div><div className="text-3xl font-bold">{currentFinance?settlementsData.totalSpent.toFixed(2):'—'} {currency.symbol}</div></div>
+            <div className="px-4 space-y-3.5 pb-24 relative z-10">
+              <div className="bg-white/90 rounded-[26px] p-4 border border-white shadow-sm"><div className="text-xs text-zinc-500">Загальні витрати</div><div className="text-3xl font-bold">{currentFinance?settlementsData.totalSpent.toFixed(2):'—'} {currency.symbol}</div></div>
               <button disabled={financeBusy||!currentFinance||!participants.some(p=>p.is_active)} onClick={()=>openExpense()} className="w-full bg-zinc-900 text-white rounded-full py-3 text-sm font-semibold">+ Додати витрату</button>
               <button disabled={financeBusy} onClick={()=>refreshFinance(activeEventId).then(()=>setFinanceError('')).catch(e=>setFinanceError(e.message))} className="text-xs underline text-zinc-600">Оновити список</button>
               {financeError&&<div className="text-xs text-rose-700 bg-white rounded-xl p-3">{financeError}</div>}
               {!currentFinance&&<div className="text-xs text-zinc-500">Завантаження витрат…</div>}
+              {currentFinance&&<section className="bg-white/90 rounded-[26px] border border-white shadow-sm p-4 space-y-3"><h2 className="font-bold text-zinc-900">Баланси</h2>{routes===null?<p className="text-sm text-zinc-600">Не вдалося перевірити баланси. Онови список.</p>:<>{balanceRows.map(p=><div key={p.participant_id} className="flex items-center gap-2 border-b border-zinc-100 pb-3"><span className={`w-9 h-9 shrink-0 rounded-full flex items-center justify-center font-bold ${participantColor({id:p.participant_id}).avatar}`}>{p.display_name?.slice(0,1)||'?'}</span><div className="min-w-0 flex-1"><div className="font-semibold text-sm break-words">{p.display_name}{!p.is_active&&<span className="text-xs text-zinc-500"> · неактивний</span>}</div><div className="text-xs text-zinc-500">Сплачено {formatCents(p.paid_cents)} · частка {formatCents(p.share_cents)} {currency.symbol}</div></div><div className="text-right shrink-0"><div className={`font-bold text-sm ${p.balance_cents>0?'text-emerald-700':'text-zinc-800'}`}>{p.balance_cents>0?'+':''}{formatCents(p.balance_cents)} {currency.symbol}</div><div className="text-[10px] text-zinc-500">{p.balance_cents>0?'Отримає':p.balance_cents<0?'Має повернути':'Розраховано'}</div></div></div>)}<h3 className="font-bold text-sm">Як розрахуватися</h3>{routes.length===0?<p className="text-sm text-zinc-500">Немає боргів.</p>:routes.map(t=><div key={t.from+'-'+t.to} className="flex flex-wrap items-center gap-2 bg-zinc-50 rounded-2xl p-3 text-xs"><span className={`rounded-full border px-2 py-1 break-all ${participantColor({id:t.from}).pill}`}>{balanceRows.find(p=>p.participant_id===t.from)?.display_name}</span><Icon name="ArrowRight" size={14}/><span className={`rounded-full border px-2 py-1 break-all ${participantColor({id:t.to}).pill}`}>{balanceRows.find(p=>p.participant_id===t.to)?.display_name}</span><strong className="ml-auto">{formatCents(t.cents)} {currency.symbol}</strong></div>)}</>}</section>}
+              <h2 className="font-bold text-base text-zinc-900 px-1">Історія витрат</h2>
               {currentFinance?.expenses?.length===0&&<div className="bg-white rounded-2xl p-4 text-sm text-zinc-500">Ще немає витрат.</div>}
-              {currentFinance?.expenses?.map(e=>{const canEdit=!e.voided_at&&(canManageParticipants||e.author_profile_id===tgUser?.id||participants.some(p=>p.id===e.paid_by_participant_id&&p.profile_id===tgUser?.id));return <div key={e.id} className={`bg-white/90 rounded-[22px] p-4 space-y-2 ${e.voided_at?'opacity-60':''}`}><div className="flex justify-between gap-2"><div className="min-w-0 break-words font-semibold">{e.title}</div><div className="shrink-0 font-bold">{Number(e.amount).toFixed(2)} {currency.symbol}</div></div><div className="text-xs text-zinc-500">{getParticipant(e.paid_by_participant_id).display_name} · {e.expense_date}{e.voided_at?' · Скасовано':''}</div>{e.comment&&<div className="text-xs break-words">{e.comment}</div>}<details className="text-xs text-zinc-600"><summary>Розподіл ({e.splits.length})</summary>{e.splits.map(x=><div key={x.participant_id} className="flex justify-between py-1"><span>{getParticipant(x.participant_id).display_name}</span><span>{(Number(x.share_cents)/100).toFixed(2)} {currency.symbol}</span></div>)}</details>{canEdit&&<div className="flex gap-4 text-xs"><button disabled={financeBusy} onClick={()=>openExpense(e)}>Редагувати</button><button disabled={financeBusy} className="text-rose-600" onClick={()=>{setExpenseForm(null);setVoidTarget(e);}}>Скасувати витрату</button></div>}</div>})}
+              {currentFinance?.expenses?.map(e=>{const canEdit=!e.voided_at&&(canManageParticipants||e.author_profile_id===tgUser?.id||participants.some(p=>p.id===e.paid_by_participant_id&&p.profile_id===tgUser?.id));return <div key={e.id} className={`bg-white/90 rounded-[26px] border border-white shadow-sm p-4 space-y-3 ${e.voided_at?'opacity-60':''}`}><div className="flex justify-between gap-2"><div className="min-w-0 break-words font-semibold">{e.title}</div><div className="shrink-0 font-bold">{Number(e.amount).toFixed(2)} {currency.symbol}</div></div><div className="text-xs text-zinc-500"><span className={`inline-block rounded-full border px-2 py-1 ${participantColor(getParticipant(e.paid_by_participant_id)).pill}`}>{getParticipant(e.paid_by_participant_id).display_name}</span> · {e.expense_date}{e.voided_at?' · Скасовано':''}</div>{e.comment&&<div className="text-xs break-words">{e.comment}</div>}<details className="text-xs text-zinc-600"><summary>Розподіл ({e.splits.length})</summary>{e.splits.map(x=><div key={x.participant_id} className="flex justify-between py-1"><span className={`rounded-full border px-2 py-0.5 ${participantColor(getParticipant(x.participant_id)).pill}`}>{getParticipant(x.participant_id).display_name}</span><span>{(Number(x.share_cents)/100).toFixed(2)} {currency.symbol}</span></div>)}</details>{canEdit&&<div className="flex flex-wrap gap-2 text-xs"><button className="bg-zinc-100 rounded-full px-3 py-2 font-semibold" disabled={financeBusy} onClick={()=>openExpense(e)}>Редагувати</button><button disabled={financeBusy} className="bg-rose-50 text-rose-700 rounded-full px-3 py-2 font-semibold" onClick={()=>{setExpenseForm(null);setVoidTarget(e);}}>Скасувати витрату</button></div>}</div>})}
               {voidTarget&&<div className="bg-white rounded-2xl p-4 space-y-3"><div className="text-sm">Скасувати «{voidTarget.title}»?</div><button disabled={financeBusy} className="text-rose-600 text-sm mr-4" onClick={()=>financeWrite('void_expense',{id:voidTarget.id,revision:voidTarget.revision})}>Так, скасувати</button><button disabled={financeBusy} onClick={()=>setVoidTarget(null)} className="text-sm">Назад</button></div>}
               {expenseForm&&<div className="fixed inset-0 z-[100] bg-zinc-950/40 flex items-end sm:items-center justify-center p-4"><div className="bg-white rounded-[28px] w-full max-w-md max-h-[80vh] overflow-y-auto p-5 space-y-3"><div className="flex justify-between font-bold">{expenseForm.id?'Редагувати витрату':'Нова витрата'}<button disabled={financeBusy} onClick={()=>{setExpenseForm(null);setFinanceError('');}}><Icon name="X" size={18}/></button></div><fieldset disabled={financeBusy} className="space-y-3 text-sm"><label className="block">Назва<input maxLength={150} value={expenseForm.title} onChange={e=>changeExpense({title:e.target.value})} className="block w-full bg-zinc-100 rounded-xl p-3"/></label><label className="block">Сума ({currency.symbol})<input inputMode="decimal" value={expenseForm.amount} onChange={e=>changeExpense({amount:e.target.value})} className="block w-full bg-zinc-100 rounded-xl p-3"/></label><label className="block">Хто заплатив<select value={expenseForm.payer} onChange={e=>changeExpense({payer:e.target.value})} className="block w-full bg-zinc-100 rounded-xl p-3">{financeParts.map(p=><option key={p.id} value={p.id}>{p.display_name}{!p.is_active?' (неактивний)':''}</option>)}</select></label><label className="block">Дата<input type="date" value={expenseForm.date} onChange={e=>changeExpense({date:e.target.value})} className="block w-full bg-zinc-100 rounded-xl p-3"/></label><label className="block">Коментар<textarea maxLength={1000} value={expenseForm.comment} onChange={e=>changeExpense({comment:e.target.value})} className="block w-full bg-zinc-100 rounded-xl p-3"/></label><label className="block">Розподіл<select value={expenseForm.mode} onChange={e=>changeExpense({mode:e.target.value})} className="block w-full bg-zinc-100 rounded-xl p-3"><option value="all">Порівну між активними</option><option value="selected">Порівну між обраними</option><option value="manual">Власні суми</option></select></label>{expenseForm.mode!=='all'&&financeParts.map(p=><div key={p.id} className="flex items-center gap-2"><label className="flex-1 flex gap-2 items-center"><input type="checkbox" checked={expenseForm.ids.includes(p.id)} onChange={e=>changeExpense({ids:e.target.checked?[...expenseForm.ids,p.id]:expenseForm.ids.filter(x=>x!==p.id)})}/>{p.display_name}{!p.is_active?' (неактивний)':''}</label>{expenseForm.mode==='manual'&&expenseForm.ids.includes(p.id)&&<input aria-label={'Частка '+p.display_name} inputMode="decimal" className="w-24 bg-zinc-100 rounded-xl p-2" value={expenseForm.shares[p.id]||''} onChange={e=>changeExpense({shares:{...expenseForm.shares,[p.id]:e.target.value}})}/>}</div>)}</fieldset>{financeError&&<div className="text-xs text-rose-600">{financeError}</div>}<button disabled={financeBusy} onClick={saveExpense} className="w-full bg-zinc-900 text-white rounded-full py-3 text-sm font-semibold">{financeBusy?'Збереження…':'Зберегти'}</button></div></div>}
             </div>
