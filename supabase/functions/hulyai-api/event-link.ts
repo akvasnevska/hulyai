@@ -1,7 +1,8 @@
 import { Resolver } from "node:dns/promises";
-import { request } from "node:https";
+import { Buffer } from "node:buffer";
 import { isIP } from "node:net";
 import { Parser } from "npm:htmlparser2@10.0.0";
+import { HTTPParser } from "npm:http-parser-js@0.5.10";
 
 const MAX_URL = 2048;
 const MAX_HTML_BYTES = 128 * 1024;
@@ -120,56 +121,125 @@ async function resolvePublicAddress(hostname: string, signal: AbortSignal): Prom
 
 type Page = { html: string } | { location: string } | null;
 
-function downloadPage(url: URL, address: string, signal: AbortSignal): Promise<Page> {
-  return new Promise((resolve, reject) => {
-    const req = request({
-      // Connect to the checked IP, keeping TLS certificate verification and SNI on the
-      // original hostname. The HTTP client never performs a second DNS lookup.
-      hostname: address,
-      servername: url.hostname.replace(/\.$/, ""),
-      port: 443,
-      path: url.pathname + url.search,
-      agent: false,
-      rejectUnauthorized: true,
-      signal,
-      headers: { Host: url.host, Accept: "text/html", "Accept-Encoding": "identity" },
-    }, async response => {
-      try {
-        const status = response.statusCode ?? 0;
-        if ([301, 302, 303, 307, 308].includes(status) && response.headers.location) {
-          resolve({ location: response.headers.location });
-          return;
-        }
+const MAX_HEADER_BYTES = 16 * 1024;
+const MAX_WIRE_BYTES = MAX_HTML_BYTES + 2 * MAX_HEADER_BYTES;
 
-        const mime = response.headers["content-type"]?.split(";")[0].trim().toLowerCase();
-        if (
-          status !== 200 || (mime !== "text/html" && mime !== "application/xhtml+xml") ||
-          (response.headers["content-encoding"] && response.headers["content-encoding"] !== "identity")
-        ) {
-          resolve(null);
-          return;
-        }
+export async function readPreviewPage(conn: Pick<Deno.Conn, "read">): Promise<Page> {
+  const parser = new HTTPParser(HTTPParser.RESPONSE);
+  parser.maxHeaderSize = MAX_HEADER_BYTES;
+  const body: { decoder?: TextDecoder } = {};
+  let redirect: string | null = null;
+  let bodyBytes = 0;
+  let wireBytes = 0;
+  let html = "";
+  let done = false;
 
-        const charset = response.headers["content-type"]?.match(/charset\s*=\s*["']?([\w-]+)/i)?.[1];
-        const decoder = new TextDecoder(charset || "utf-8");
-        let bytes = 0;
-        let html = "";
-        for await (const chunk of response) {
-          const remaining = MAX_HTML_BYTES - bytes;
-          html += decoder.decode(chunk.subarray(0, remaining), { stream: true });
-          bytes += chunk.length;
-          if (bytes >= MAX_HTML_BYTES || /<\/head\s*>/i.test(html)) break;
-        }
-        resolve({ html: html + decoder.decode() });
-      } catch (error) {
-        reject(error);
-      } finally {
-        response.destroy();
-      }
-    });
-    req.on("error", reject);
-    req.end();
+  parser[HTTPParser.kOnHeadersComplete] = ({ headers, statusCode }) => {
+    const values = new Map<string, string>();
+    for (let index = 0; index < headers.length; index += 2) {
+      values.set(headers[index].toLowerCase(), headers[index + 1]);
+    }
+    const location = values.get("location");
+    if ([301, 302, 303, 307, 308].includes(statusCode) && location) {
+      redirect = location;
+      done = true;
+      return 2;
+    }
+
+    const contentType = values.get("content-type") ?? "";
+    const mime = contentType.split(";")[0].trim().toLowerCase();
+    const encoding = values.get("content-encoding")?.toLowerCase();
+    if (
+      statusCode !== 200 || (mime !== "text/html" && mime !== "application/xhtml+xml") ||
+      (encoding && encoding !== "identity")
+    ) {
+      done = true;
+      return 2;
+    }
+
+    const charset = contentType.match(/charset\s*=\s*["']?([\w-]+)/i)?.[1];
+    body.decoder = new TextDecoder(charset || "utf-8");
+    return 0;
+  };
+
+  parser[HTTPParser.kOnBody] = (chunk, offset, length) => {
+    if (done || !body.decoder) return;
+    const count = Math.min(length, MAX_HTML_BYTES - bodyBytes);
+    html += body.decoder.decode(chunk.subarray(offset, offset + count), { stream: true });
+    bodyBytes += count;
+    done = bodyBytes >= MAX_HTML_BYTES || /<\/head\s*>/i.test(html);
+  };
+  parser[HTTPParser.kOnMessageComplete] = () => { done = true; };
+
+  const buffer = Buffer.alloc(8192);
+  while (!done && wireBytes < MAX_WIRE_BYTES) {
+    const size = await conn.read(buffer.subarray(0, Math.min(buffer.length, MAX_WIRE_BYTES - wireBytes)));
+    if (size === null) {
+      if (parser.finish() instanceof Error) return null;
+      break;
+    }
+    wireBytes += size;
+    if (parser.execute(buffer, 0, size) instanceof Error) return null;
+  }
+
+  if (redirect) return { location: redirect };
+  if (!body.decoder) return null;
+  return { html: html + body.decoder.decode() };
+}
+
+function closeConnection(conn: Deno.Conn | undefined) {
+  try {
+    conn?.close();
+  } catch (error) {
+    if (!(error instanceof Deno.errors.BadResource)) throw error;
+  }
+}
+
+async function downloadPage(url: URL, address: string, signal: AbortSignal): Promise<Page> {
+  let connection: Deno.Conn | undefined;
+  let onAbort: (() => void) | undefined;
+
+  const abort = new Promise<never>((_, reject) => {
+    onAbort = () => {
+      reject(signal.reason);
+      closeConnection(connection);
+    };
+    signal.addEventListener("abort", onAbort, { once: true });
   });
+
+  async function connect() {
+    signal.throwIfAborted();
+    const socket = await Deno.connect({ hostname: address, port: 443 });
+    connection = socket;
+    // The TCP socket is pinned to the checked IP. TLS authenticates the
+    // original hostname without issuing a second DNS lookup.
+    signal.throwIfAborted();
+    const tls = await Deno.startTls(socket, {
+      hostname: url.hostname.replace(/\.$/, ""),
+      alpnProtocols: ["http/1.1"],
+    });
+    connection = tls;
+    signal.throwIfAborted();
+    const request = new TextEncoder().encode([
+      "GET " + url.pathname + url.search + " HTTP/1.1",
+      "Host: " + url.host,
+      "Accept: text/html, application/xhtml+xml",
+      "Accept-Encoding: identity",
+      "Connection: close",
+      "",
+      "",
+    ].join("\r\n"));
+    let written = 0;
+    while (written < request.length) written += await tls.write(request.subarray(written));
+    return await readPreviewPage(tls);
+  }
+
+  const pending = connect().finally(() => closeConnection(connection));
+  try {
+    return await Promise.race([pending, abort]);
+  } finally {
+    if (onAbort) signal.removeEventListener("abort", onAbort);
+  }
 }
 
 export async function makeEventLink(

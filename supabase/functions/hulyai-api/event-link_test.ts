@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { extractPreview, isPublicIpv4, makeEventLink, parseLinkInput } from "./event-link.ts";
+import { extractPreview, isPublicIpv4, makeEventLink, parseLinkInput, readPreviewPage } from "./event-link.ts";
 
 Deno.test("validates and normalizes event links on the server", () => {
   assert.deepEqual(parseLinkInput({ url: " HTTPS://Example.com?a=1#name ", label: " Меню " }), {
@@ -95,4 +95,48 @@ Deno.test("keeps a plain link when previews are disabled, unsafe or unavailable"
     return { location: "/next" };
   })).preview_title, null);
   assert.equal(downloads, 3);
+});
+
+Deno.test("reads fragmented chunked HTTP/1.1 over the pinned TLS connection", async () => {
+  const title = "<title>Меню</title>";
+  const bodyLength = new TextEncoder().encode(title).length.toString(16);
+  const bytes = new TextEncoder().encode(
+    "HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\n" +
+      "Transfer-Encoding: chunked\r\n\r\n" + bodyLength + "\r\n" + title + "\r\n0\r\n\r\n",
+  );
+  let offset = 0;
+  const page = await readPreviewPage({
+    read(buffer) {
+      if (offset >= bytes.length) return Promise.resolve(null);
+      const slice = bytes.subarray(offset, offset + 3);
+      buffer.set(slice);
+      offset += slice.length;
+      return Promise.resolve(slice.length);
+    },
+  });
+  assert.deepEqual(page, { html: title });
+});
+
+Deno.test("returns redirect targets and ignores compressed or non-HTML pages", async () => {
+  function response(input: string) {
+    const bytes = new TextEncoder().encode(input);
+    let read = false;
+    return {
+      read(buffer: Uint8Array) {
+        if (read) return Promise.resolve(null);
+        read = true;
+        buffer.set(bytes);
+        return Promise.resolve(bytes.length);
+      },
+    };
+  }
+  assert.deepEqual(await readPreviewPage(response(
+    "HTTP/1.1 302 Found\r\nLocation: /menu\r\n\r\n",
+  )), { location: "/menu" });
+  assert.equal(await readPreviewPage(response(
+    "HTTP/1.1 200 OK\r\nContent-Type: text/html\r\nContent-Encoding: gzip\r\n\r\n",
+  )), null);
+  assert.equal(await readPreviewPage(response(
+    "HTTP/1.1 200 OK\r\nContent-Type: image/png\r\n\r\n",
+  )), null);
 });
