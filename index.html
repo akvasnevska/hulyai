@@ -943,13 +943,14 @@ async function api(action, params = {}) {
               )}
             </div>
 
-            {showCreateModal && (
-              <div className="fixed inset-0 z-50 bg-zinc-950/40 backdrop-blur-xs flex items-end sm:items-center justify-center p-4">
-                <div className="bg-white rounded-[32px] w-full max-w-md p-6 shadow-2xl max-h-[90vh] overflow-y-auto">
+            {showCreateModal && ReactDOM.createPortal(
+              <div className="fixed inset-0 z-50 bg-zinc-950/40 backdrop-blur-xs flex items-end sm:items-center justify-center p-4" style={{height:"100dvh"}}>
+                <div className="bg-white rounded-[32px] w-full max-w-md p-6 shadow-2xl max-h-full min-h-0 flex flex-col">
                   <div className="flex items-center justify-between mb-4">
                     <div><h3 className="font-bold text-lg text-zinc-900">Нова вечірка</h3><p className="text-xs text-zinc-500">Обери формат події — інтерфейс підлаштується</p></div>
-                    <button onClick={() => setShowCreateModal(false)} className="w-8 h-8 rounded-full bg-zinc-100 flex items-center justify-center text-zinc-500"><Icon name="X" size={16} /></button>
+                    <button disabled={creatingEvent} onClick={() => setShowCreateModal(false)} className="w-8 h-8 rounded-full bg-zinc-100 flex items-center justify-center text-zinc-500"><Icon name="X" size={16} /></button>
                   </div>
+                  <div className="flex-1 min-h-0 overflow-y-auto">
                   {dbError && <div className="mb-3 p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs">{dbError}</div>}
                   <div className="mb-4">
                     <label className="text-xs font-semibold text-zinc-500 block mb-2">Формат івенту</label>
@@ -988,12 +989,13 @@ async function api(action, params = {}) {
                     </div>
                   </div>
                   <div className="space-y-3 mb-5"><div className="text-sm font-bold">Деталі атмосфери <span className="font-normal text-zinc-400 text-xs">· необов’язково</span></div>{DETAIL_FIELDS.map(f=><DetailInput key={f.key} type={newEventType} field={f} draft={newDetails[f.key]} onChange={d=>setNewDetails(old=>({...old,[f.key]:d}))}/>)}</div>
-                  <button onClick={handleCreateEvent} disabled={creatingEvent} className="w-full py-3.5 rounded-full bg-zinc-900 text-white font-semibold text-sm shadow-lg shadow-zinc-900/15 active:scale-[0.98] transition-all flex items-center justify-center gap-2 disabled:opacity-60">
+                  </div>
+                  <button onClick={handleCreateEvent} disabled={creatingEvent} className="mt-3 shrink-0 w-full py-3.5 rounded-full bg-zinc-900 text-white font-semibold text-sm shadow-lg shadow-zinc-900/15 active:scale-[0.98] transition-all flex items-center justify-center gap-2 disabled:opacity-60">
                     {creatingEvent ? <Icon name="Loader2" size={16} className="animate-spin" /> : <span>Створити вечірку</span>}
                   </button>
                 </div>
               </div>
-            )}
+            , document.body)}
 
             {eventToDelete && (
               <div className="fixed inset-0 z-50 bg-zinc-950/40 backdrop-blur-xs flex items-end sm:items-center justify-center p-4">
