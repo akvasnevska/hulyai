@@ -36,3 +36,6 @@ Live Telegram: TEST_012_05_1 23/23 PASS за підтвердженням вла
 
 ## 012.5.2 — candidate
 Frontend balances from get_finance, integer-cent suggested transfers, UX-001 layout, UX-002 stable UUID-based palette (collisions possible), UX-003 expense cards. Six algorithm cases passed; JSX syntax and Telegram runtime not yet verified. No backend changes. Merge/deploy and TEST_012_05_2 pending.
+
+## 012.5.2.1 — candidate
+Owner live test blocked: expense save action hidden behind bottom navigation. Portal to document.body, viewport-constrained flex modal, independently scrolling fields and fixed save action within modal. No financial logic or backend changes. Syntax and live keyboard/layout verification pending; TEST_012_05_2 paused.
