@@ -40,3 +40,6 @@ Inactive participants on add_expense, settlement actual date and void rights, le
 
 ## Приймання 012.5.1 — 2026-12-11 (актуальна точка)
 Sprint 000 завершено. Main index.html blob `6a3ab2c0342a3effc74bc79b4707a2f8426141fd` звірено; deployed API v12/Auth v3 ACTIVE. Власниця підтвердила TEST_012_05_1: 23/23 PASS, 0 FAIL. Наступний етап 012.5.2: balances + UX-001/002/003; UX-004 на 012.7. Див. D24. Немає змін HTML/SQL/API. Multiuser/security та невирішені фінансові політики залишаються відкритими.
+
+## 012.5.2 — candidate
+Frontend balances from get_finance, integer-cent suggested transfers, UX-001 layout, UX-002 stable UUID-based palette (collisions possible), UX-003 expense cards. Six algorithm cases passed; JSX syntax and Telegram runtime not yet verified. No backend changes. Merge/deploy and TEST_012_05_2 pending.
