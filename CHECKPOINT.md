@@ -29,3 +29,5 @@ Inactive participants on add_expense, settlement actual date and void rights, le
 - Supabase hulyai: 13 public tables, RLS увімкнено на всіх; це не повний аудит прав. Edge Functions hulyai-api v12 (містить set_shopping_status), telegram-auth v3. Обидва index.ts у supabase/functions звірені з deployed source, точна текстова відповідність.
 - Реєстр Supabase migrations порожній; історичні SQL не відновлено, повний schema snapshot ще потрібен.
 - Наступний крок: звірити HTML з кандидатом 012.5.1 та виконати TEST_012_05_1; не переходити до балансів до pass. Жодних змін БД або deploy у цій звірці.
+
+- Збережено `supabase/snapshots/2026-12-11-public-schema.json`: 13 таблиць, 106 колонок, 61 constraint, 37 індексів, 18 функцій, 2 тригери, ACL, RLS, extensions. Це каталог public, не pg_dump і не міграція; дані рядків не експортовано. Повне відновлення БД не перевірено.
