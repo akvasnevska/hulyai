@@ -79,3 +79,7 @@ GitHub Actions run 48805974085: full JSX/TypeScript syntax PASS. Mock create_eve
 Гілка `ui/sprint-002` містить UI-005/006 з коміту `9c514f7` та реалізацію UI-007. Перевірено GitHub main і production Supabase у режимі читання. Розгорнута `hulyai-api` v13 збігалася з вихідним кодом до UI-007. У production зареєстровано 014 і 015. Міграція 016 пройшла тест на ізольованому PostgreSQL 17.5. Результати перевірки трьох задач описані в `TESTING.md`. Runtime-перевірку hosted Supabase і Telegram WebView заплановано після релізу.
 
 Після окремого дозволу власниці застосувати `supabase/migrations/016_event_links.sql`, розгорнути пакет `hulyai-api` з `index.ts` та `event-link.ts` зі збереженням чинного `verify_jwt=false`, потім злити PR для публікації frontend. Після публікації виконати smoke test із `TESTING.md`.
+
+## UI Sprint 002 — production release (2026-12-11)
+
+PR #13 злито комітом `235b09db1d898fa14017168b0b1044e8f187a000`. Supabase зареєстрував міграцію 016 як `20261211192731`. HTML, який віддає GitHub Pages, збігається з релізним комітом. Hosted `hulyai-api` v17 використовує нативний TLS для прев’ю, оскільки реалізація `node:https` у hosted runtime не передавала потрібне ім’я сервера при підключенні до IP. Production API отримав текстові метадані з двох публічних HTTPS-сторінок. Реальний Telegram WebView очікує перевірки власницею.
