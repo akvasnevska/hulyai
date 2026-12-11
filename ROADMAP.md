@@ -1,6 +1,6 @@
 # Дорожня карта
 
-Sprint 000 — пауза, документація, не зміна продукту. Після завершення повернутися до 012.5.1, а не перескакувати до балансів.
+Sprint 000 завершено. 012.5.1 прийнято 23/23; наступний етап 012.5.2.
 
 | Етап | Стан | Результат / залежність |
 |---|---|---|
@@ -15,11 +15,11 @@ Sprint 000 — пауза, документація, не зміна проду�
 | 012.2 | tested | events details CRUD |
 | 012.3 | tested частково | participants, roles; multiuser pending |
 | 012.4–012.4.5 | tested | menu/shopping, independent status SQL 013 |
-| 012.5.1 | candidate | deploy/test expenses, 23 checks |
-| 012.5.2 | planned | balances, suggested routes, server cents |
+| 012.5.1 | tested | live expenses 23/23 PASS |
+| 012.5.2 | planned | balances, suggested routes, server cents; UX-001/002/003 |
 | 012.5.3 | planned | settlements, date, permissions, history |
 | 012.6 | planned | RSVP/invitations UI, leave, settings |
-| 012.7 | planned | synchronization, errors, sessions, retry |
+| 012.7 | planned | synchronization, errors, sessions, retry; UX-004 плавність |
 | 012.8 | planned | real multiuser tests |
 | 013 frontend/release | planned | production security audit, release readiness |
 
