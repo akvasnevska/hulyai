@@ -73,3 +73,9 @@ Neon synthetic environment: copied exact deployed base create_hulyai_event defin
 
 ## UI-003 — release candidate QA
 GitHub Actions run 48805974085: full JSX/TypeScript syntax PASS. Mock create_event handler 11/11 PASS; helper round-trip 27/27 PASS; isolated SQL QA passed. Creation modal scroll body and persistent footer implemented. UI-001 A owner live 7/7 PASS. Await owner approval for SQL 015 → Edge API → frontend merge/deploy. Live Telegram, real API integration and finance/cart regression remain pending; not full MVP acceptance.
+
+## UI Sprint 002 — кандидат на реліз (2026-12-11)
+
+Гілка `ui/sprint-002` містить UI-005/006 з коміту `9c514f7` та реалізацію UI-007. Перевірено GitHub main і production Supabase у режимі читання. Розгорнута `hulyai-api` v13 збігалася з вихідним кодом до UI-007. У production зареєстровано 014 і 015. Міграція 016 пройшла тест на ізольованому PostgreSQL 17.5. Результати перевірки трьох задач описані в `TESTING.md`. Runtime-перевірку hosted Supabase і Telegram WebView заплановано після релізу.
+
+Після окремого дозволу власниці застосувати `supabase/migrations/016_event_links.sql`, розгорнути пакет `hulyai-api` з `index.ts` та `event-link.ts` зі збереженням чинного `verify_jwt=false`, потім злити PR для публікації frontend. Після публікації виконати smoke test із `TESTING.md`.

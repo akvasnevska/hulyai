@@ -191,6 +191,80 @@ async function api(action, params = {}) {
     };
     const UPCOMING_TYPES = [{ id: 'boardgames', label: 'Настолки', emoji: '🎲' }, { id: 'bbq', label: 'Шашлики', emoji: '🍢' }];
     const CURRENCIES = { PLN: { code: 'PLN', symbol: 'zł' }, UAH: { code: 'UAH', symbol: '₴' } };
+    const emptyEventLink = { url: '', label: '', preview_enabled: true };
+    const invalidLinkMessage = 'Введи коректне HTTPS-посилання без логіна й пароля.';
+
+    function eventLinkUrl(value) {
+      try {
+        const url = new URL(value);
+        return url.protocol === 'https:' && !url.username && !url.password ? url : null;
+      } catch {
+        return null;
+      }
+    }
+
+    function EventLinkFields({ draft, onChange, disabled }) {
+      const fieldClass = 'mt-1 block w-full min-w-0 rounded-2xl bg-zinc-100 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-zinc-900';
+      return (
+        <fieldset disabled={disabled} className="min-w-0 space-y-3">
+          <label className="block text-xs font-semibold text-zinc-600">
+            HTTPS-посилання
+            <input type="url" inputMode="url" autoCapitalize="none" spellCheck={false}
+              placeholder="https://…" maxLength={2048} value={draft.url}
+              onChange={e => onChange({ ...draft, url: e.target.value })} className={fieldClass} />
+          </label>
+          <label className="block text-xs font-semibold text-zinc-600">
+            Назва посилання <span className="font-normal text-zinc-400">· необов’язково</span>
+            <input type="text" maxLength={120} value={draft.label}
+              onChange={e => onChange({ ...draft, label: e.target.value })}
+              placeholder="Наприклад, меню закладу" className={fieldClass} />
+          </label>
+          <label className="flex items-center gap-2 text-sm text-zinc-700">
+            <input type="checkbox" checked={draft.preview_enabled}
+              onChange={e => onChange({ ...draft, preview_enabled: e.target.checked })}
+              className="h-4 w-4 accent-zinc-900" />
+            Показувати прев’ю
+          </label>
+        </fieldset>
+      );
+    }
+
+    function EventLinkCard({ link, canEdit, onEdit }) {
+      const url = eventLinkUrl(link?.url);
+      if (!url && !canEdit) return null;
+      const title = link?.preview_enabled ? link.preview_title : null;
+      const description = link?.preview_enabled ? link.preview_description : null;
+      return (
+        <section className="bg-white/85 rounded-[26px] p-4 border border-white space-y-3">
+          <div className="flex items-center justify-between gap-2">
+            <h3 className="text-sm font-bold">Посилання на подію</h3>
+            {canEdit && <button className="flex items-center gap-1 text-xs font-semibold text-zinc-600"
+              onClick={onEdit} aria-label={url ? 'Редагувати посилання' : 'Додати посилання'}>
+              <Icon name={url ? 'Pencil' : 'Plus'} size={14} />{url ? 'Редагувати' : 'Додати'}
+            </button>}
+          </div>
+          {url && <a href={url.href} target="_blank" rel="noopener noreferrer"
+            className="flex items-start gap-3 rounded-2xl bg-zinc-50 p-3 hover:bg-zinc-100"
+            onClick={e => {
+              const telegram = window.Telegram?.WebApp;
+              if (!telegram?.initData || !telegram.openLink) return;
+              try {
+                telegram.openLink(url.href);
+                e.preventDefault();
+              } catch {}
+            }}>
+            <Icon name="Link" size={17} className="mt-0.5 shrink-0 text-zinc-500" />
+            <div className="min-w-0 flex-1 break-words">
+              <div className="text-sm font-semibold">{link.label || title || url.hostname}</div>
+              <div className="text-xs text-zinc-500">{url.hostname}</div>
+              {link.label && title && title !== link.label && <div className="mt-1 text-xs font-semibold">{title}</div>}
+              {description && <p className="mt-1 text-xs text-zinc-600">{description}</p>}
+            </div>
+            <Icon name="ExternalLink" size={14} className="mt-0.5 shrink-0 text-zinc-500" />
+          </a>}
+        </section>
+      );
+    }
 
     function BrandLogo({ size = 'md' }) {
       const dims = size === 'lg' ? 'w-16 h-16 rounded-[22px]' : 'w-9 h-9 rounded-[12px]';
@@ -279,6 +353,11 @@ async function api(action, params = {}) {
       const [newDetails,setNewDetails] = useState({});
       const [detailEditor,setDetailEditor] = useState(null);
       const [detailSaving,setDetailSaving] = useState(false);
+      const [newEventLink, setNewEventLink] = useState(emptyEventLink);
+      const [linkEditor, setLinkEditor] = useState(null);
+      const [linkError, setLinkError] = useState('');
+      const [linkSaving, setLinkSaving] = useState(false);
+      const linkSavingLock = useRef(false);
 
       const [eventToDelete, setEventToDelete] = useState(null);
       const [deletingEvent, setDeletingEvent] = useState(false);
@@ -531,6 +610,12 @@ async function api(action, params = {}) {
       const handleCreateEvent = async () => {
         if (!tgUser || creatingEvent) return;
 
+        const linkUrl = newEventLink.url.trim();
+        if (linkUrl && !eventLinkUrl(linkUrl)) {
+          setDbError(invalidLinkMessage);
+          return;
+        }
+
         setCreatingEvent(true);
         setDbError(null);
 
@@ -560,6 +645,7 @@ async function api(action, params = {}) {
             event_type: newEventType,
             currency: newEventCurrency,
             details: {date_time:formattedDate,target_iso:iso,location:tpl.defaultLocation,...Object.fromEntries(DETAIL_FIELDS.map(f=>[f.key,detailValue(f.key,newDetails[f.key])]))},
+            ...(linkUrl ? { link: { ...newEventLink, url: linkUrl } } : {}),
           });
 
           const created = result.event;
@@ -589,11 +675,45 @@ async function api(action, params = {}) {
             } catch (_) {}
           } else {
             setDbError(
-              'Не вдалося створити вечірку: ' + error.message
+              error.message === 'Invalid event link' ? invalidLinkMessage :
+                'Не вдалося створити вечірку: ' + error.message
             );
           }
         } finally {
           setCreatingEvent(false);
+        }
+      };
+
+      const openEventLinkEditor = () => {
+        const link = activeEvent.event_link;
+        setLinkError('');
+        setLinkEditor({
+          eventId: activeEvent.id,
+          hasLink: Boolean(link),
+          draft: link ? { url: link.url, label: link.label || '', preview_enabled: link.preview_enabled } : emptyEventLink,
+        });
+      };
+
+      const saveEventLink = async (remove = false) => {
+        if (!linkEditor || linkSavingLock.current) return;
+        const { eventId, draft } = linkEditor;
+        const url = draft.url.trim();
+        if (!remove && !eventLinkUrl(url)) {
+          setLinkError(invalidLinkMessage);
+          return;
+        }
+        linkSavingLock.current = true;
+        setLinkSaving(true);
+        setLinkError('');
+        try {
+          const result = await api('set_event_link', { event_id: eventId, link: remove ? null : { ...draft, url } });
+          setEvents(old => old.map(event => event.id === eventId ? { ...event, event_link: result.event_link } : event));
+          setLinkEditor(null);
+        } catch (error) {
+          setLinkError(error.message === 'Invalid event link' ? invalidLinkMessage : 'Не вдалося зберегти зміни.');
+        } finally {
+          linkSavingLock.current = false;
+          setLinkSaving(false);
         }
       };
 
@@ -982,7 +1102,7 @@ async function api(action, params = {}) {
                 <div className="bg-white/80 rounded-[26px] p-4 mb-4 border border-white text-center"><div className="text-xs font-medium text-zinc-500">Поки немає запланованих подій з датою</div></div>
               )}
 
-              <button onClick={() => { setNewEventType('new_year'); setNewEventTitle(''); setNewDetails({}); setShowCreateModal(true); }} className="w-full py-4 px-5 rounded-[24px] bg-zinc-900 text-white font-semibold text-sm flex items-center justify-between shadow-lg shadow-zinc-900/15 active:scale-[0.98] transition-all mb-6">
+              <button onClick={() => { setNewEventType('new_year'); setNewEventTitle(''); setNewDetails({}); setNewEventLink(emptyEventLink); setDbError(null); setShowCreateModal(true); }} className="w-full py-4 px-5 rounded-[24px] bg-zinc-900 text-white font-semibold text-sm flex items-center justify-between shadow-lg shadow-zinc-900/15 active:scale-[0.98] transition-all mb-6">
                 <div className="flex items-center gap-3"><span className="w-8 h-8 rounded-full bg-white text-zinc-900 flex items-center justify-center"><Icon name="Plus" size={18} strokeWidth={2.5} /></span><span>Заплануй наступну вечірку</span></div>
                 <Icon name="ArrowRight" size={18} className="text-zinc-400" />
               </button>
@@ -1035,7 +1155,6 @@ async function api(action, params = {}) {
                     <button disabled={creatingEvent} onClick={() => setShowCreateModal(false)} className="w-8 h-8 rounded-full bg-zinc-100 flex items-center justify-center text-zinc-500"><Icon name="X" size={16} /></button>
                   </div>
                   <div className="flex-1 min-h-0 overflow-y-auto">
-                  {dbError && <div className="mb-3 p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs">{dbError}</div>}
                   <div className="mb-4">
                     <label className="text-xs font-semibold text-zinc-500 block mb-2">Формат івенту</label>
                     <div className="grid grid-cols-2 gap-2.5 mb-2">
@@ -1073,7 +1192,12 @@ async function api(action, params = {}) {
                     </div>
                   </div>
                   <div className="space-y-3 mb-5"><div className="text-sm font-bold">Деталі атмосфери <span className="font-normal text-zinc-400 text-xs">· необов’язково</span></div>{DETAIL_FIELDS.map(f=><DetailInput key={f.key} type={newEventType} field={f} draft={newDetails[f.key]} onChange={d=>setNewDetails(old=>({...old,[f.key]:d}))}/>)}</div>
+                  <div className="space-y-3 pb-2">
+                    <div className="text-sm font-bold">Посилання на подію <span className="font-normal text-zinc-400 text-xs">· необов’язково</span></div>
+                    <EventLinkFields draft={newEventLink} onChange={setNewEventLink} disabled={creatingEvent} />
                   </div>
+                  </div>
+                  {dbError && <div role="alert" className="mt-2 shrink-0 rounded-xl bg-rose-50 p-2 text-xs text-rose-800">{dbError}</div>}
                   <button onClick={handleCreateEvent} disabled={creatingEvent} className="mt-3 shrink-0 w-full py-3.5 rounded-full bg-zinc-900 text-white font-semibold text-sm shadow-lg shadow-zinc-900/15 active:scale-[0.98] transition-all flex items-center justify-center gap-2 disabled:opacity-60">
                     {creatingEvent ? <Icon name="Loader2" size={16} className="animate-spin" /> : <span>Створити вечірку</span>}
                   </button>
@@ -1181,6 +1305,32 @@ async function api(action, params = {}) {
                 {DETAIL_FIELDS.filter(f=>activeEvent[f.key]?.trim()).map(f=>{const value=activeEvent[f.key];const opt=f.key==='gift_concept'?theme.giftOptions.find(o=>o.id===value):null;return <div key={f.key} className="flex gap-3"><div className="w-8 h-8 rounded-xl bg-zinc-100 flex items-center justify-center shrink-0"><Icon name={f.icon} size={15}/></div><div className="min-w-0 flex-1"><div className="text-[11px] font-semibold text-zinc-400">{f.label}</div><div className="text-sm font-medium whitespace-pre-wrap break-words">{opt?.title || (f.key==='gift_concept'&&value.startsWith('custom:')?value.slice(7):value)}</div>{opt&&<p className="text-xs text-zinc-500 mt-1 leading-relaxed">{opt.desc}</p>}</div></div>;})}
               </div>}
               {detailEditor?.eventId===activeEvent.id&&canManageParticipants&&ReactDOM.createPortal(<div className="fixed inset-0 z-[100] bg-zinc-950/40 flex items-center justify-center p-3" style={{height:'100dvh'}}><div className="bg-white rounded-[28px] w-full max-w-md max-h-full min-h-0 flex flex-col p-5"><div className="flex justify-between mb-3"><h3 className="font-bold">Деталі вечірки</h3><button disabled={detailSaving} onClick={()=>setDetailEditor(null)}><Icon name="X" size={20}/></button></div><div className="flex-1 min-h-0 overflow-y-auto space-y-3">{DETAIL_FIELDS.map(f=><DetailInput key={f.key} type={activeEvent.event_type} field={f} draft={detailEditor.drafts[f.key]} onChange={d=>setDetailEditor(old=>({...old,drafts:{...old.drafts,[f.key]:d}}))}/>)}{dbError&&<p className="text-xs text-rose-600">{dbError}</p>}</div><button disabled={detailSaving} className="mt-4 shrink-0 w-full rounded-full bg-zinc-900 text-white py-3 text-sm font-semibold" onClick={async()=>{if(detailSaving)return;setDetailSaving(true);setDbError(null);const eventId=detailEditor.eventId;const updates=Object.fromEntries(DETAIL_FIELDS.map(f=>[f.key,detailValue(f.key,detailEditor.drafts[f.key])]));try{await api('update_event',{event_id:eventId,updates});setEvents(old=>old.map(e=>e.id===eventId?{...e,...updates}:e));setDetailEditor(null);}catch(e){setDbError(e.message);}finally{setDetailSaving(false);}}}>Зберегти</button></div></div>,document.body)}
+
+              <EventLinkCard link={activeEvent.event_link} canEdit={canManageParticipants} onEdit={openEventLinkEditor} />
+              {linkEditor?.eventId === activeEvent.id && canManageParticipants && ReactDOM.createPortal(
+                <div className="fixed inset-0 z-[100] bg-zinc-950/40 flex items-center justify-center p-3" style={{ height: '100dvh' }}>
+                  <form role="dialog" aria-modal="true" aria-labelledby="event-link-title"
+                    onSubmit={e => { e.preventDefault(); saveEventLink(); }}
+                    className="bg-white rounded-[28px] w-full max-w-md max-h-full min-h-0 flex flex-col p-5">
+                    <div className="flex justify-between gap-2 mb-4 shrink-0">
+                      <h3 id="event-link-title" className="font-bold">Посилання на подію</h3>
+                      <button type="button" disabled={linkSaving} aria-label="Закрити" onClick={() => setLinkEditor(null)}><Icon name="X" size={20} /></button>
+                    </div>
+                    <div className="min-h-0 overflow-y-auto">
+                      <EventLinkFields draft={linkEditor.draft} disabled={linkSaving}
+                        onChange={draft => setLinkEditor(old => ({ ...old, draft }))} />
+                    </div>
+                    {linkError && <p role="alert" className="mt-2 text-xs text-rose-600">{linkError}</p>}
+                    <div className="mt-4 shrink-0 flex gap-2">
+                      {linkEditor.hasLink && <button type="button" disabled={linkSaving} onClick={() => saveEventLink(true)}
+                        className="rounded-full bg-rose-50 px-4 py-3 text-sm font-semibold text-rose-700 disabled:opacity-60">Видалити посилання</button>}
+                      <button disabled={linkSaving} className="flex-1 rounded-full bg-zinc-900 px-4 py-3 text-sm font-semibold text-white disabled:opacity-60">
+                        {linkSaving ? 'Зберігаємо…' : 'Зберегти'}
+                      </button>
+                    </div>
+                  </form>
+                </div>, document.body
+              )}
 
               {/* PARTICIPANTS CARD */}
               <div className="bg-white/85 backdrop-blur-md rounded-[26px] p-4 border border-white">
