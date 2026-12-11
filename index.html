@@ -160,7 +160,7 @@ async function api(action, params = {}) {
         defaultTitle: 'Новий Рік 2027', defaultDate: '31 гру 2026, 20:00', defaultTargetIso: '2026-12-31T20:00:00',
         defaultLocation: 'Краків, вул. Флоріанська 14', defaultDressCode: 'Сяючий кежуал або светр з оленями', defaultTheme: 'Мандарини, ігристе та настільні ігри',
         giftOptions: [
-          { id: 'dobbelspel', title: 'Dobbelspel (гра з кубиком)', desc: 'Кожен приносить 2 загорнуті подарунки, кидаємо кубик і перехоплюємо пакунки.' },
+          { id: 'dobbelspel', title: 'Dobbelspel (гра з кубиком)', desc: 'Кожен приносить 3 подарунки вартістю до 25 zł кожен. Усі подарунки мають бути запаковані так, щоб не було видно, що всередині. Кидаємо кубик та перехоплюємо пакунки!' },
           { id: 'secret_santa', title: 'Secret Santa', desc: 'Таємний обмін подарунками на фіксований бюджет.' },
           { id: 'just_gifts', title: 'Просто подарунки', desc: 'Вільний обмін приємностями без правил.' },
           { id: 'no_gifts', title: 'Без подарунків', desc: 'Найкращий подарунок — наша компанія і смачний стіл.' },
@@ -781,7 +781,7 @@ async function api(action, params = {}) {
       const unitSelect=(v,set)=> <select className="w-full min-w-0 text-xs bg-zinc-100 px-2 py-2 rounded-xl" value={v} onChange={e=>set(e.target.value)}>{Object.entries(units).map(([k,n])=><option key={k} value={k}>{n}</option>)}</select>;
       const quantity=(raw,unit)=>{if(['to_taste','as_needed'].includes(unit))return {quantity:null,unit};const n=Number(raw.replace(',','.'));if(!raw.trim()||!Number.isFinite(n)||n<=0)throw Error('Вкажи додатну кількість');return {quantity:n,unit};};
       const plan=async(action,payload)=>{if(!activeEvent||planningBusy)return false;setPlanningBusy(true);setPlanningError(null);let saved=false;try{const event_id=activeEvent.id;await api(action,{event_id,payload});saved=true;const r=await api('get_planning',{event_id,payload:{}});setDishes(r.data?.dishes||[]);setShoppingItems(r.data?.shopping_items||[]);setEvents(prev=>prev.map(e=>e.id===event_id?{...e,dishesCount:(r.data?.dishes||[]).length}:e));return true;}catch(e){setPlanningError((saved?'Збережено, відкрий подію повторно: ':'')+e.message);return saved;}finally{setPlanningBusy(false);}};
-      const handleAddDish=async()=>{if(newDishName.trim()&&await plan('add_dish',{name:newDishName.trim(),responsible_participant_id:newDishResp||activeParticipants[0]?.id||null})){setNewDishName('');setShowAddDish(false);}};
+      const handleAddDish=async()=>{if(newDishName.trim()&&await plan('add_dish',{name:newDishName.trim(),responsible_participant_id:newDishResp||null})){setNewDishName('');setShowAddDish(false);}};
       const handleAddIngredient=async dish=>{try{if(newIngName.trim()&&await plan('add_shopping_item',{name:newIngName.trim(),dish_id:dish.id,...quantity(newIngAmount,ingUnit)})){setNewIngName('');setNewIngAmount('');setAddingIngToDishId(null);}}catch(e){setPlanningError(e.message);}};
       const handleAddDirectItem=async()=>{try{if(directItemName.trim()&&await plan('add_shopping_item',{name:directItemName.trim(),responsible_participant_id:directItemResp||activeParticipants[0]?.id||null,...quantity(directItemAmount,directUnit)})){setDirectItemName('');setDirectItemAmount('');setShowAddDirectItem(false);}}catch(e){setPlanningError(e.message);}};
       const editName=(action,item)=>{const name=window.prompt('Назва',item.name);if(name?.trim())plan(action,{id:item.id,name:name.trim()});};
@@ -1221,20 +1221,20 @@ async function api(action, params = {}) {
             <div className="px-4 space-y-3.5 relative z-10">{planningError && <p className="bg-rose-50 text-rose-700 p-3 rounded-xl text-xs">{planningError}</p>}{planningBusy && <p className="text-xs">Зберігаємо...</p>}
               <div className="flex flex-wrap items-center justify-between gap-2 px-1">
                 <div className="min-w-0 flex-1 basis-40"><h2 className="font-bold text-base text-zinc-900">Святкове меню</h2><p className="text-xs text-zinc-500">Інгредієнти одразу летять у кошик кухаря</p></div>
-                <button onClick={() => { setNewDishResp(activeParticipants[0]?.id || ''); setShowAddDish(!showAddDish); }} className="shrink-0 px-4 py-2 rounded-full bg-zinc-900 text-white text-xs font-semibold flex items-center gap-1.5"><Icon name="Plus" size={14} /> Страва</button>
+                <button onClick={() => { setNewDishResp(''); setShowAddDish(!showAddDish); }} className="shrink-0 px-4 py-2 rounded-full bg-zinc-900 text-white text-xs font-semibold flex items-center gap-1.5"><Icon name="Plus" size={14} /> Страва</button>
               </div>
               {showAddDish && (
                 <div className="bg-white rounded-[26px] p-4 border border-white shadow-md space-y-3">
                   <input type="text" placeholder="Назва страви (напр. Шуба або Брускети)" value={newDishName} onChange={e => setNewDishName(e.target.value)} className="w-full text-sm font-medium bg-zinc-100/80 px-3.5 py-2.5 rounded-2xl focus:outline-none" />
                   <div className="flex items-center gap-2">
                     <span className="text-xs text-zinc-500 shrink-0 font-medium">Хто готує:</span>
-                    <select value={newDishResp} onChange={e => setNewDishResp(e.target.value)} className="flex-1 text-xs font-semibold bg-zinc-100/80 px-3 py-2 rounded-xl focus:outline-none">{activeParticipants.map(p => <option key={p.id} value={p.id}>{p.display_name}</option>)}</select>
+                    <select value={newDishResp} onChange={e => setNewDishResp(e.target.value)} className="flex-1 text-xs font-semibold bg-zinc-100/80 px-3 py-2 rounded-xl focus:outline-none"><option value="">Хтось</option>{activeParticipants.map(p => <option key={p.id} value={p.id}>{p.display_name}</option>)}</select>
                     <button onClick={handleAddDish} className="px-4 py-2 bg-zinc-900 text-white text-xs font-semibold rounded-full">Додати</button>
                   </div>
                 </div>
               )}
               {dishes.length === 0 ? (
-                <div className="bg-white/80 rounded-[26px] p-6 text-center border border-white"><div className="text-2xl mb-1.5">🍽️</div><div className="text-sm font-semibold text-zinc-800">Меню ще порожнє</div><p className="text-xs text-zinc-500 mt-1">Додай першу страву і признач відповідального, щоб сформувати список покупок.</p></div>
+                <div className="bg-white/80 rounded-[26px] p-6 text-center border border-white"><div className="text-2xl mb-1.5">🍽️</div><div className="text-sm font-semibold text-zinc-800">Меню ще порожнє</div><p className="text-xs text-zinc-500 mt-1">Додай першу страву. Відповідального можна призначити пізніше.</p></div>
               ) : (
                 dishes.map(dish => {
                   const chef = getParticipant(dish.responsible_participant_id);
@@ -1247,8 +1247,8 @@ async function api(action, params = {}) {
                           <h3 className="font-bold text-base text-zinc-900">{dish.name} <button onClick={()=>editName('update_dish',dish)}><Icon name="Pencil" size={13}/></button></h3>
                           <div className="flex items-center gap-1.5 mt-1.5">
                             <span className="text-[11px] text-zinc-400">Готує:</span>
-                            <select value={dish.responsible_participant_id || ''} onChange={e=>plan('update_dish',{id:dish.id,responsible_participant_id:e.target.value})} className={`text-xs font-semibold px-2.5 py-0.5 rounded-full border cursor-pointer focus:outline-none ${chefColor.pill}`}>
-                              {activeParticipants.map(p => <option key={p.id} value={p.id}>{p.display_name}</option>)}
+                            <select value={dish.responsible_participant_id || ''} onChange={e=>plan('update_dish',{id:dish.id,responsible_participant_id:e.target.value||null})} className={`text-xs font-semibold px-2.5 py-0.5 rounded-full border cursor-pointer focus:outline-none ${chefColor.pill}`}>
+                              <option value="">Хтось</option>{activeParticipants.map(p => <option key={p.id} value={p.id}>{p.display_name}</option>)}
                             </select>
                           </div>
                         </div>
