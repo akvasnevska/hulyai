@@ -885,7 +885,7 @@ async function api(action, params = {}) {
               {countdownData ? (
                 <div className="rounded-[28px] p-5 mb-4 border border-white shadow-sm relative overflow-hidden" style={{ background: 'linear-gradient(135deg, rgba(255,255,255,0.92) 0%, rgba(254,243,199,0.75) 55%, rgba(252,231,243,0.8) 100%)' }}>
                   <div className="flex items-center justify-between mb-3">
-                    <div className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-zinc-500"><Icon name="Clock" size={13} className="text-pink-500" /><span>До наступної вечірки залишилось</span></div>
+                    <div className="text-sm font-medium text-zinc-500 shrink-0">Збираємось за</div>
                     <span className="text-xs font-semibold text-zinc-700 bg-white/80 px-2.5 py-0.5 rounded-full">{EVENT_THEMES[countdownData.event.event_type]?.emoji} {countdownData.event.title}</span>
                   </div>
                   <div className="grid grid-cols-3 gap-2.5 text-center">
@@ -922,7 +922,7 @@ async function api(action, params = {}) {
                           <div className="flex items-center gap-3">
                             <div className={`w-12 h-12 rounded-2xl ${evTheme.cardAccent} flex items-center justify-center text-2xl shrink-0`}>{evTheme.emoji}</div>
                             <div>
-                              <div className="flex items-center gap-2"><span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${evTheme.badgeBg}`}>{evTheme.label}</span><span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-zinc-100 text-zinc-600">{evCurr.code}</span></div>
+                              <div className="flex items-center gap-2"><span className="text-[9px] font-medium px-1.5 py-0.5 rounded-full bg-zinc-100 text-zinc-500">{evCurr.code}</span></div>
                               <h3 className="font-bold text-base text-zinc-900 mt-1">{ev.title}</h3>
                             </div>
                           </div>
