@@ -22,3 +22,10 @@ Inactive participants on add_expense, settlement actual date and void rights, le
 - `010_financial_engine.sql`: `64e6540dfd536b3d7c14749c4f06da9fb0aa5881606bc49e571e9f5cd44d0f0a`
 - `011_invitation_management.sql`: `91fbed4278800dcd8b9a689ec1be563353716c9268d676a29c3dfe159b0e33d0`
 - `PROJECT_STATE.md`: `bb565bc18ca9596ae7f306289fc0086e28a829d292cc9847ac170a48e75ff572`
+
+## Live-звірка Sprint 000 — 2026-12-11
+- GitHub і Supabase підключені; читання перевірено.
+- GitHub main index.html: blob `6a3ab2c0342a3effc74bc79b4707a2f8426141fd`, title 012.4.2, містить set_shopping_status, add_expense, get_finance. Номер у title не доводить версію; точна відповідність кандидату та live Telegram не перевірені.
+- Supabase hulyai: 13 public tables, RLS увімкнено на всіх; це не повний аудит прав. Edge Functions hulyai-api v12 (містить set_shopping_status), telegram-auth v3. Обидва index.ts у supabase/functions звірені з deployed source, точна текстова відповідність.
+- Реєстр Supabase migrations порожній; історичні SQL не відновлено, повний schema snapshot ще потрібен.
+- Наступний крок: звірити HTML з кандидатом 012.5.1 та виконати TEST_012_05_1; не переходити до балансів до pass. Жодних змін БД або deploy у цій звірці.
