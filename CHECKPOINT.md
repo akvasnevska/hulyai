@@ -52,3 +52,6 @@ Owner TEST_012_05_2_1: 7/8 PASS; FAIL scrolling long form on phone. Save/create/
 
 ## 012.5.2.3 — погоджений scope
 TEST_012_05_2_2 3/3 PASS. TEST_012_05_2: 5 PASS, 4 FAIL, 21 untested; власниця уточнила, що витрати створювалися до вступу інших гостей, тому інверсія балансу не підтверджена як дефект. Void button не працює. D25 погоджено: dynamic all always, selected checkboxes, manual, legacy fixed. Діагностика та реалізація pending; production DB не змінено. 012.5.3 заблоковано.
+
+## 012.5.2.3 — draft candidate
+SQL 014 and frontend committed. D25 simplified: no automatic action on exit; existing split members retained on expansion. 2000 arithmetic model cases passed; SQL/JSX runtime and isolated database tests pending. No production changes. Do not merge before verification. Reconcile PR #6 acceptance documentation.
