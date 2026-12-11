@@ -49,3 +49,12 @@ Owner live test blocked: expense save action hidden behind bottom navigation. Po
 
 ## 012.5.2.2 — candidate
 Owner TEST_012_05_2_1: 7/8 PASS; FAIL scrolling long form on phone. Save/create/edit work. Move scrolling from fieldset to dedicated flex-1 min-h-0 div with touch pan-y and iOS momentum scrolling; keep save outside. Root cause hypothesis, JSX parser and live verification pending. No backend changes. Main balance test remains paused.
+
+## 012.5.2.3 — погоджений scope
+TEST_012_05_2_2 3/3 PASS. TEST_012_05_2: 5 PASS, 4 FAIL, 21 untested; власниця уточнила, що витрати створювалися до вступу інших гостей, тому інверсія балансу не підтверджена як дефект. Void button не працює. D25 погоджено: dynamic all always, selected checkboxes, manual, legacy fixed. Діагностика та реалізація pending; production DB не змінено. 012.5.3 заблоковано.
+
+## 012.5.2.3 — draft candidate
+SQL 014 and frontend committed. D25 simplified: no automatic action on exit; existing split members retained on expansion. 2000 arithmetic model cases passed; SQL/JSX runtime and isolated database tests pending. No production changes. Do not merge before verification. Reconcile PR #6 acceptance documentation.
+
+## Neon QA 012.5.2.3 — 2026-12-11
+Neon free_v3 project rough-pine-26384316, isolated synthetic data, 13 matching public tables and 61 constraints; SQL 014 applied successfully in 8 statements. PASS: all join 1→2→3 (20000 cents), round-off (6667+6667+6666), repeated join idempotence, guest add, fixed equal/manual unchanged, revision/history, update 20001, server void and history, balances zero sum, inactive split preserved. Important: Neon is PostgreSQL-only approximation; Supabase grants/RLS and Telegram WebView not covered. UI inactive-share visibility patched, pending live verification. Production and main untouched. Existing app link can be used independently of financial update. Release needs owner authorization for merge and production migration.
