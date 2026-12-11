@@ -57,3 +57,6 @@ SQL 014 `014_dynamic_expense_split` successfully applied to production Supabase,
 
 ## UI Sprint 001 A — candidate
 UI-001: «Збираємось за» without clock/uppercase. UI-002: remove duplicate format badge in event list, retain smaller currency above title. Static two-line diff verified; runtime pending. No backend changes.
+
+## UI Sprint 001 B — draft candidate
+UI-003: optional type-specific presets/custom details, guest invitation card, organizer editor; atomic creation via SQL 015 and API with legacy fallback. 27 helper round-trip cases passed (representative gift options); SQL execution, full JSX/TS parsing, permissions and Telegram runtime pending. No production changes. Do not merge/deploy before QA and owner approval. UI-001 A owner 7/7 PASS recorded separately in PR #10.
