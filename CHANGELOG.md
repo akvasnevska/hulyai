@@ -33,3 +33,6 @@
 
 ## 2026-12-11 — приймання 012.5.1
 Live Telegram: TEST_012_05_1 23/23 PASS за підтвердженням власниці. Sprint 000 завершено. Погоджено UX-001/002/003 у 012.5.2 та UX-004 у 012.7. Документація, без змін функціоналу.
+
+## 012.5.2 — candidate
+Frontend balances from get_finance, integer-cent suggested transfers, UX-001 layout, UX-002 stable UUID-based palette (collisions possible), UX-003 expense cards. Six algorithm cases passed; JSX syntax and Telegram runtime not yet verified. No backend changes. Merge/deploy and TEST_012_05_2 pending.
