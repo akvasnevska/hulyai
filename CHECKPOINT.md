@@ -64,3 +64,12 @@ SQL 014 `014_dynamic_expense_split` successfully applied to production Supabase,
 
 ## UI Sprint 001 A — candidate (2026-12-11)
 UI-001/002 implemented on branch ui/sprint-001-a from merged PR #8. Countdown copy simplified, event list format badge removed, smaller currency above title. Only two HTML lines changed; finance/API/SQL untouched. Static diff verified; JSX parser and Telegram runtime pending. Merge/deploy requires owner approval. UI-003 separate after acceptance; UI-004 deferred.
+
+## UI Sprint 001 B — draft candidate
+UI-003: optional type-specific presets/custom details, guest invitation card, organizer editor; atomic creation via SQL 015 and API with legacy fallback. 27 helper round-trip cases passed (representative gift options); SQL execution, full JSX/TS parsing, permissions and Telegram runtime pending. No production changes. Do not merge/deploy before QA and owner approval. UI-001 A owner 7/7 PASS recorded separately in PR #10.
+
+## UI-003 — isolated SQL QA
+Neon synthetic environment: copied exact deployed base create_hulyai_event definition, applied SQL 015 function and grants in transaction. PASS full/custom details, owner membership, empty details, invalid date rollback, legacy create, explicit no_gifts, invalid key rejection, anon/authenticated denied EXECUTE and service_role granted. No production writes. Neon is not Supabase runtime; full JSX/TS, API integration, mobile scrolling and live regression pending. PR #11 remains draft.
+
+## UI-003 — release candidate QA
+GitHub Actions run 48805974085: full JSX/TypeScript syntax PASS. Mock create_event handler 11/11 PASS; helper round-trip 27/27 PASS; isolated SQL QA passed. Creation modal scroll body and persistent footer implemented. UI-001 A owner live 7/7 PASS. Await owner approval for SQL 015 → Edge API → frontend merge/deploy. Live Telegram, real API integration and finance/cart regression remain pending; not full MVP acceptance.

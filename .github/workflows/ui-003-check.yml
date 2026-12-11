@@ -1,0 +1,31 @@
+name: UI candidate syntax
+on:
+  pull_request:
+    paths:
+      - index.html
+      - supabase/functions/hulyai-api/index.ts
+      - .github/workflows/ui-003-check.yml
+  push:
+    branches: [ui/sprint-001-b]
+permissions:
+  contents: read
+jobs:
+  syntax:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --ignore-scripts @babel/parser@7
+      - run: |
+          node <<'JS'
+          const fs = require('fs');
+          const parser = require('@babel/parser');
+          const html = fs.readFileSync('index.html', 'utf8');
+          const script = html.match(/<script type="text\/babel">([\s\S]*?)<\/script>/);
+          if (!script) throw new Error('Missing JSX script');
+          parser.parse(script[1], {sourceType:'script',plugins:['jsx']});
+          parser.parse(fs.readFileSync('supabase/functions/hulyai-api/index.ts','utf8'), {sourceType:'module',plugins:['typescript']});
+          console.log('JSX and TypeScript syntax PASS');
+          JS
