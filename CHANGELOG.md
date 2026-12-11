@@ -54,3 +54,6 @@ Neon free_v3 project rough-pine-26384316, isolated synthetic data, 13 matching p
 
 ## 012.5.2.3 — production release and owner acceptance (2026-12-11)
 SQL 014 `014_dynamic_expense_split` successfully applied to production Supabase, migration version `20261211140215`; split_mode supports all/equal/manual. Server grants verified: relevant finance functions service_role EXECUTE only (not anon/authenticated); no Edge Function deployment. GitHub PR #7 merged into main, commit `f28e18a31c9d33051d6a6bd107fb95b1a461f20b`; index.html main title 012.5.2.3 verified. GitHub Actions API did not return a Pages deployment run; owner confirmed Telegram live smoke test TEST_012_05_2_3: new UI PASS, expenses PASS, void PASS (3/3). Release accepted for initial use; broader 012.5.2 regression, multiuser/security/full launch audit remain unverified. Do not equate 3/3 smoke test with complete MVP acceptance. Future fixes should use separate branches/PRs; no new scope agreed.
+
+## UI Sprint 001 A — candidate
+UI-001: «Збираємось за» without clock/uppercase. UI-002: remove duplicate format badge in event list, retain smaller currency above title. Static two-line diff verified; runtime pending. No backend changes.
