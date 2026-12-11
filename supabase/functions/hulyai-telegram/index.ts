@@ -1,5 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { timingSafeEqual } from "node:crypto";
+import { createHmac, timingSafeEqual } from "node:crypto";
 
 type IncomingMessage = {
   text?: unknown;
@@ -8,7 +8,11 @@ type IncomingMessage = {
 };
 
 const encoder = new TextEncoder();
-const secret = encoder.encode(Deno.env.get("HULYAI_TELEGRAM_WEBHOOK_SECRET") ?? "");
+const botToken = Deno.env.get("TELEGRAM_BOT_TOKEN");
+const secret = encoder.encode(
+  Deno.env.get("HULYAI_TELEGRAM_WEBHOOK_SECRET") ||
+    (botToken ? createHmac("sha256", botToken).update("hulyai-telegram/webhook/v1").digest("hex") : ""),
+);
 const supabase = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, {
   auth: { persistSession: false, autoRefreshToken: false },
 });

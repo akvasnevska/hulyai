@@ -75,7 +75,7 @@ POST /functions/v1/hulyai-api, body action + event_id + payload (не всі с�
 
 ### Порядок релізу 017
 
-1. Застосувати міграцію 017. Зберегти чинний `TELEGRAM_BOT_TOKEN` та створити окремий `HULYAI_TELEGRAM_WEBHOOK_SECRET` з підстановкою лише з секретного сховища. Telegram приймає в ньому літери, цифри, `_` та `-`.
+1. Застосувати міграцію 017. Зберегти чинний `TELEGRAM_BOT_TOKEN`. Якщо встановлено `HULYAI_TELEGRAM_WEBHOOK_SECRET`, він має пріоритет. Інакше функція використовує HMAC-SHA256 від фіксованого рядка `hulyai-telegram/webhook/v1`, де ключем є токен бота, а результат закодовано в hex. Повторно налаштувати вебхук, якщо обраний секрет змінюється.
 2. Розгорнути `hulyai-telegram` з `verify_jwt=false`. Вхідні запити перевіряє сама функція за заголовком `X-Telegram-Bot-Api-Secret-Token`.
 3. Перевірити `getWebhookInfo` перед налаштуванням. Якщо для @hulyai_bot уже є сторонній обробник, додати маршрутизацію групової команди до нього, перш ніж міняти адресу. Telegram приймає один URL вебхука на бота. Для нового вебхука `setWebhook` використовує URL функції `/functions/v1/hulyai-telegram`, той самий `secret_token` і `allowed_updates: ["message"]`.
 4. Розгорнути `hulyai-api` з `index.ts`, `event-link.ts` та `telegram-ping.ts`, зберігши чинний режим перевірки сесій. Опублікувати інтерфейс і пройти перевірку в тестовій групі Telegram.
