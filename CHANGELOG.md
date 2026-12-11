@@ -42,3 +42,6 @@ Owner live test blocked: expense save action hidden behind bottom navigation. Po
 
 ## 012.5.2.2 — candidate
 Owner TEST_012_05_2_1: 7/8 PASS; FAIL scrolling long form on phone. Save/create/edit work. Move scrolling from fieldset to dedicated flex-1 min-h-0 div with touch pan-y and iOS momentum scrolling; keep save outside. Root cause hypothesis, JSX parser and live verification pending. No backend changes. Main balance test remains paused.
+
+## 012.5.2.3 — рішення, не реліз
+D25 погоджено власницею: динамічний all, selected equal галочками, manual, legacy fixed. TEST_012_05_2 призупинено; void bug відкритий. Без змін production.
