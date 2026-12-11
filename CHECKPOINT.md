@@ -31,3 +31,9 @@ Inactive participants on add_expense, settlement actual date and void rights, le
 - Наступний крок: звірити HTML з кандидатом 012.5.1 та виконати TEST_012_05_1; не переходити до балансів до pass. Жодних змін БД або deploy у цій звірці.
 
 - Збережено `supabase/snapshots/2026-12-11-public-schema.json`: 13 таблиць, 106 колонок, 61 constraint, 37 індексів, 18 функцій, 2 тригери, ACL, RLS, extensions. Це каталог public, не pg_dump і не міграція; дані рядків не експортовано. Повне відновлення БД не перевірено.
+
+## Завершальна звірка Sprint 000
+- Git blob main/index.html `6a3ab2c0342a3effc74bc79b4707a2f8426141fd` точно збігається з локальним 012.5.1 (SHA256 b4cc42653079012f81d3162708fc3f4d5c6b4564eef28905fee9e12370214c91). Title 012.4.2 застарілий. Telegram live test ще не підтверджено; повторний upload не потрібен.
+- SQL reconstruction candidate: `supabase/snapshots/2026-12-11-public-schema.reconstruction.sql`. Не запускати на production; restore не тестовано, platform default ACL та повні параметри sequence не відтворено.
+- Оригінальні SQL 010/011 та TEST 010/011 зібрано в локальний ZIP; решта історичних міграцій відсутні, не вигадувати.
+- Наступний інженерський чат: перевірити актуальний main та deployed API, виконати TEST_012_05_1; після pass перейти до 012.5.2.
