@@ -778,25 +778,8 @@ async function api(action, params = {}) {
       const del=(action,id)=>{if(window.confirm('Видалити позицію?'))plan(action,{id});};
       useEffect(()=>{let stop=false;setGroups([]);setGroupsLoading(false);if(activeEventId&&activeTab==='shopping'){setGroupsLoading(true);api('get_shopping',{event_id:activeEventId,payload:{participant_id:selectedBasket==='all'?null:selectedBasket}}).then(r=>{if(!stop)setGroups(Array.isArray(r.data)?r.data:(r.data?.groups||[]));}).catch(e=>{if(!stop)setPlanningError(e.message);}).finally(()=>{if(!stop)setGroupsLoading(false);});}return()=>{stop=true;};},[activeEventId,activeTab,selectedBasket,shoppingItems]);
       useEffect(()=>{setItemEdit(null);setItemDeleteConfirm(false);setExpandedGroups({});setPlanningError(null);},[activeEventId,selectedBasket]);
-      const handleToggleShoppingItem = async (item) => {
-        if (item.is_bought) {
-          await supabase.from('shopping_items').update({ is_bought: false }).eq('id', item.id);
-          await supabase.from('expenses').delete().eq('shopping_item_id', item.id);
-        } else {
-          setPurchaseModalItem(item); setPurchasePrice('');
-          setPurchasePayerId(item.responsible_participant_id || participants[0]?.id || '');
-          setPurchaseSplitIds(participants.map(p => p.id)); setShowSplitSelector(false);
-        }
-      };
-
-      const confirmPurchase = async () => {
-        const numericPrice = parseFloat(purchasePrice.replace(',', '.'));
-        if (!purchaseModalItem || isNaN(numericPrice) || numericPrice <= 0 || purchaseSplitIds.length === 0 || !activeEvent) return;
-        await supabase.from('shopping_items').update({ is_bought: true }).eq('id', purchaseModalItem.id);
-        const { data: createdExp } = await supabase.from('expenses').insert({ event_id: activeEvent.id, shopping_item_id: purchaseModalItem.id, title: `${purchaseModalItem.name} (${purchaseModalItem.amount})`, amount: numericPrice, paid_by_participant_id: purchasePayerId }).select().single();
-        if (createdExp) await supabase.from('expense_splits').insert(purchaseSplitIds.map(pid => ({ expense_id: createdExp.id, participant_id: pid })));
-        setPurchaseModalItem(null);
-      };
+      const handleToggleShoppingItem = item => plan('set_shopping_status',{item_ids:[item.id],is_bought:!item.is_bought});
+      const confirmPurchase = async () => { setPurchaseModalItem(null); };
 
       const handleAddManualExpense = async () => {
         const numericPrice = parseFloat(manualExpAmount.replace(',', '.'));
@@ -1325,15 +1308,15 @@ async function api(action, params = {}) {
                 const dishCount=new Set(rows.map(i=>i.dish_id).filter(Boolean)).size;
                 const total=g.total_quantity??g.quantity;
                 return <div key={key} className={`bg-white/85 rounded-[22px] p-3.5 border border-white space-y-3 ${g.status==='bought'?'text-zinc-400':''}`}>
-                  <button type="button" aria-expanded={open} onClick={()=>setExpandedGroups(prev=>({...prev,[key]:!open}))} className="flex items-center gap-3 w-full text-left min-w-0">
-                    <span className="w-6 h-6 rounded-full border-2 border-zinc-300 shrink-0 flex items-center justify-center">{g.status==='bought'&&<Icon name="Check" size={14}/>}</span>
+                  <div className="flex items-center gap-3 w-full min-w-0">
+                    <button type="button" disabled={planningBusy} aria-label="Змінити статус усієї групи" aria-pressed={g.status==='bought'} onClick={()=>plan('set_shopping_status',{item_ids:rows.map(i=>i.id),is_bought:g.status!=='bought'})} className="w-8 h-8 rounded-full border-2 border-zinc-300 shrink-0 flex items-center justify-center">{g.status==='bought'?<Icon name="Check" size={14}/>:g.status==='partial'?<span>−</span>:null}</button><button type="button" aria-expanded={open} onClick={()=>setExpandedGroups(prev=>({...prev,[key]:!open}))} className="flex flex-1 items-center gap-2 min-w-0 text-left">
                     <span className="flex-1 min-w-0"><span className="block text-sm font-bold break-words">{g.name}</span><span className="block text-[10px] text-zinc-500">{rows.filter(i=>i.is_bought).length} із {rows.length} придбано · Страв: {dishCount}</span></span>
                     <span className="text-sm font-bold text-right shrink-0">{total!=null?Number(total).toLocaleString('uk-UA',{maximumFractionDigits:3}):''} {units[g.base_unit]|| (g.base_unit==='legacy'?'':g.base_unit)}</span><Icon name={open?'ChevronUp':'ChevronDown'} size={16}/>
-                  </button>
+                  </button></div>
                   {open&&<div className="border-t border-zinc-100 pt-2 space-y-3">{rows.map(item=>{
                     const buyer=getParticipant(item.responsible_participant_id);const col=getColor(buyer.color_id);const dish=getDishName(item.dish_id);
                     return <div key={item.id} className={`flex items-center gap-2 border-b border-zinc-100 pb-2 last:border-0 ${item.is_bought?'text-zinc-400':''}`}>
-                      <span title="Оплата — на наступному етапі" className="w-5 h-5 rounded-full border-2 border-zinc-300 shrink-0 flex items-center justify-center">{item.is_bought&&<Icon name="Check" size={12}/>}</span>
+                      <button type="button" disabled={planningBusy} aria-label={item.is_bought?"Повернути до списку":"Позначити придбаним"} aria-pressed={!!item.is_bought} onClick={()=>handleToggleShoppingItem(item)} className={`w-8 h-8 rounded-full border-2 shrink-0 flex items-center justify-center ${item.is_bought?"bg-zinc-200 border-zinc-400":"border-zinc-300"}`}>{item.is_bought&&<Icon name="Check" size={14}/>}</button>
                       <div className="flex-1 min-w-0"><div className="flex items-center gap-2"><span className="text-xs font-semibold break-words">{item.responsible_participant_id?buyer.display_name:'Без покупця'}</span><button disabled={item.is_bought||planningBusy} aria-label="Редагувати позицію" onClick={()=>{setItemDeleteConfirm(false);setItemEdit({id:item.id,name:item.name,dish_id:item.dish_id||'',responsible_participant_id:item.responsible_participant_id||'',quantity:String(item.quantity??''),unit:item.unit||'pcs'});}} className="text-zinc-500 disabled:opacity-30"><Icon name="Pencil" size={14}/></button></div><div className="text-[10px] text-zinc-500 break-words">{dish||'Окрема покупка'} · {item.name}</div></div><strong className="text-xs shrink-0">{item.amount}</strong>
                     </div>;
                   })}</div>}
