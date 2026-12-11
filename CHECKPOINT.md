@@ -64,3 +64,6 @@ SQL 014 `014_dynamic_expense_split` successfully applied to production Supabase,
 
 ## UI Sprint 001 A — candidate (2026-12-11)
 UI-001/002 implemented on branch ui/sprint-001-a from merged PR #8. Countdown copy simplified, event list format badge removed, smaller currency above title. Only two HTML lines changed; finance/API/SQL untouched. Static diff verified; JSX parser and Telegram runtime pending. Merge/deploy requires owner approval. UI-003 separate after acceptance; UI-004 deferred.
+
+## UI Sprint 001 A — owner acceptance (2026-12-11)
+PR #9 merged. Owner confirmed TEST_UI_001_A 7/7 PASS in Telegram: countdown copy and format, list badge removal, currency placement, long titles, event opening, finance smoke test. Live availability confirmed by owner; Pages workflow record unavailable. UI-001/002 accepted; UI-003 next, UI-004 deferred. Not a full finance regression.
