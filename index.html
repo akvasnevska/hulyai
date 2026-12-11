@@ -229,6 +229,124 @@ async function api(action, params = {}) {
       );
     }
 
+    function TelegramChatCard({ eventId }) {
+      const [chat, setChat] = useState(null);
+      const [pending, setPending] = useState(false);
+      const [error, setError] = useState('');
+      const [busy, setBusy] = useState(false);
+      const status = async () => {
+        setError('');
+        try {
+          const result = await api('telegram_chat', { event_id: eventId, operation: 'status' });
+          setChat(result.data);
+          if (result.data.connected) setPending(false);
+        } catch {
+          setError('Не вдалося перевірити підключення чату.');
+        }
+      };
+      useEffect(() => {
+        status();
+      }, [eventId]);
+      useEffect(() => {
+        if (!pending) return;
+        const refresh = () => { if (!document.hidden) status(); };
+        document.addEventListener('visibilitychange', refresh);
+        return () => document.removeEventListener('visibilitychange', refresh);
+      }, [eventId, pending]);
+
+      const connect = async () => {
+        setBusy(true);
+        setError('');
+        try {
+          const result = await api('telegram_chat', { event_id: eventId, operation: 'prepare' });
+          const target = 'https://t.me/' + BOT_USERNAME + '?startgroup=' + encodeURIComponent(result.data.setup_code);
+          setPending(true);
+          if (window.Telegram?.WebApp?.initData) window.Telegram.WebApp.openTelegramLink(target);
+          else window.open(target, '_blank', 'noopener,noreferrer');
+        } catch {
+          setError('Не вдалося відкрити вибір чату. Спробуй ще раз.');
+        } finally {
+          setBusy(false);
+        }
+      };
+
+      const disconnect = async () => {
+        setBusy(true);
+        setError('');
+        try {
+          const result = await api('telegram_chat', { event_id: eventId, operation: 'disconnect' });
+          setChat(result.data);
+          setPending(false);
+        } catch {
+          setError('Не вдалося від’єднати чат.');
+        } finally {
+          setBusy(false);
+        }
+      };
+
+      return (
+        <section className="space-y-2 rounded-[26px] border border-white bg-white/85 p-4">
+          <h3 className="text-sm font-bold">Чат вечірки в Telegram</h3>
+          {chat?.connected && <p className="break-words text-sm text-zinc-700">{chat.title || 'Чат під’єднано'}</p>}
+          {pending && <p className="text-xs text-zinc-600">Обери групу, додай бота й повернись сюди.</p>}
+          {error && <p role="alert" className="text-xs text-rose-700">{error}</p>}
+          <div className="flex flex-wrap gap-2">
+            {chat && <button disabled={busy} onClick={connect} className="rounded-full bg-zinc-900 px-3 py-2 text-xs font-semibold text-white disabled:opacity-50">
+              {chat.connected ? 'Змінити чат' : 'Під’єднати чат'}
+            </button>}
+            {chat?.connected && <button disabled={busy} onClick={disconnect} className="rounded-full bg-zinc-100 px-3 py-2 text-xs font-semibold">Від’єднати</button>}
+            {(pending || error) && <button disabled={busy} onClick={status} className="rounded-full bg-zinc-100 px-3 py-2 text-xs font-semibold">Оновити статус</button>}
+          </div>
+        </section>
+      );
+    }
+
+    function GuestInviteCard({ invite, onClose, onReplace, busy }) {
+      const [copied, setCopied] = useState(false);
+      const [username, setUsername] = useState(invite.username || '');
+      const [error, setError] = useState('');
+      const url = 'https://t.me/' + BOT_USERNAME + '/app?startapp=' + invite.code;
+      const message = 'Запрошую на «' + invite.title + '» у Гуляй! ' + url;
+      const shareUrl = invite.username
+        ? 'https://t.me/' + invite.username + '?text=' + encodeURIComponent(message)
+        : 'https://t.me/share/url?url=' + encodeURIComponent(url) + '&text=' + encodeURIComponent('Запрошую на «' + invite.title + '» у Гуляй!');
+      return (
+        <div className="mb-3 space-y-2 rounded-2xl bg-zinc-100 p-3">
+          <div className="flex items-center justify-between gap-2">
+            <h4 className="text-xs font-bold">Персональне запрошення для {invite.name}</h4>
+            <button onClick={onClose} aria-label="Закрити запрошення"><Icon name="X" size={16} /></button>
+          </div>
+          <div className="select-all break-all text-xs text-zinc-600">{url}</div>
+          {error && <p role="alert" className="text-xs text-rose-700">{error}</p>}
+          <div className="flex flex-wrap gap-2">
+            <a href={shareUrl} target="_blank" rel="noopener noreferrer"
+              onClick={e => {
+                if (!window.Telegram?.WebApp?.initData) return;
+                window.Telegram.WebApp.openTelegramLink(shareUrl);
+                e.preventDefault();
+              }}
+              className="rounded-full bg-zinc-900 px-3 py-2 text-xs font-semibold text-white">
+              {invite.username ? 'Запросити @' + invite.username : 'Поділитися в Telegram'}
+            </a>
+            <button onClick={async () => {
+              try { await navigator.clipboard.writeText(url); setCopied(true); setError(''); }
+              catch { setError('Виділи посилання вище, щоб скопіювати його.'); }
+            }} className="rounded-full bg-white px-3 py-2 text-xs font-semibold">{copied ? 'Скопійовано' : 'Копіювати'}</button>
+          </div>
+          <details className="text-xs text-zinc-600">
+            <summary className="cursor-pointer">Оновити посилання або змінити @ім’я</summary>
+            <div className="mt-2 flex flex-wrap gap-2">
+              <input aria-label="Нове ім’я користувача в Telegram" value={username}
+                placeholder="@username · необов’язково" maxLength={33} autoCapitalize="none" spellCheck={false}
+                onChange={e => setUsername(e.target.value)} className="min-w-0 flex-1 rounded-xl bg-white px-2 py-1.5" />
+              <button disabled={busy} onClick={() => onReplace(username)} className="rounded-full bg-white px-3 py-1.5 font-semibold">Замінити посилання</button>
+            </div>
+            <p className="mt-1">Попереднє посилання перестане діяти.</p>
+          </details>
+        </div>
+      );
+    }
+
     function EventLinkCard({ link, canEdit, onEdit }) {
       const url = eventLinkUrl(link?.url);
       if (!url && !canEdit) return null;
@@ -365,6 +483,8 @@ async function api(action, params = {}) {
       const [editingField, setEditingField] = useState(null);
       const [tempFieldValue, setTempFieldValue] = useState('');
       const [newGuestName, setNewGuestName] = useState('');
+      const [newGuestUsername, setNewGuestUsername] = useState('');
+      const [guestInvite, setGuestInvite] = useState(null);
       const [newGuestIsCouple, setNewGuestIsCouple] = useState(false);
       const [newGuestColor, setNewGuestColor] = useState('sky');
       const [showAddGuest, setShowAddGuest] = useState(false);
@@ -377,6 +497,7 @@ async function api(action, params = {}) {
       currentEventRef.current = activeEventId;
       useEffect(() => {
         setParticipantError(null); setEditingParticipantId(null);
+        setGuestInvite(null); setNewGuestUsername(''); setNewGuestName(''); setShowAddGuest(false);
         setShowAddGuest(false); setNewGuestName('');
       }, [activeEventId]);
 
@@ -432,10 +553,17 @@ async function api(action, params = {}) {
             localStorage.removeItem('hulyai_demo_tg_id');
 
             const code = tg?.initDataUnsafe?.start_param || new URLSearchParams(window.location.search).get('tgWebAppStartParam');
-            if (code) {
+            const assignment = typeof code === 'string' && /^e([a-f0-9]{32})_(menu|shopping)$/.exec(code);
+            if (assignment) {
+              const eventId = assignment[1].replace(/^(.{8})(.{4})(.{4})(.{4})(.{12})$/, '$1-$2-$3-$4-$5');
+              if (await fetchUserEvents(currentUser.telegram_id, eventId)) {
+                setActiveTab(assignment[2]);
+                setShowOnboarding(false);
+              }
+            } else if (code) {
               setInvite({ code });
               try {
-                if (!/^[a-f0-9]{32}$/.test(code)) throw new Error('Invalid invitation');
+                if (!/^g?[a-f0-9]{32}$/.test(code)) throw new Error('Invalid invitation');
                 const result = await api('preview_invitation', { invite_code: code });
                 if (!result.invitation) throw new Error('Could not load invitation');
                 setInvite({ code, preview: result.invitation });
@@ -504,7 +632,9 @@ async function api(action, params = {}) {
           enriched.some(event => event.id === autoOpenId)
         ) {
           setActiveEventId(autoOpenId);
+          return true;
         }
+        return false;
       }
 
             // ==========================================
@@ -853,23 +983,68 @@ async function api(action, params = {}) {
         if (!activeEvent || !canManageParticipants || participantLock.current) return false;
         participantLock.current = true; setParticipantBusy(true); setParticipantError(null);
         const eventId = activeEvent.id;
-        let saved = false;
+        let saved = null;
         try {
-          await api(action, {...params,event_id:eventId}); saved = true;
+          saved = await api(action, {...params,event_id:eventId});
           const [parts, event] = await Promise.all([api('list_participants',{event_id:eventId}),api('get_event',{event_id:eventId})]);
           const rows = parts.participants || [];
           if (currentEventRef.current === eventId) setParticipants(rows);
           setEvents(prev => prev.map(e => e.id === eventId ? {...e,...event.event,my_role:event.my_role,participantsCount:rows.filter(p=>p.is_active).length} : e));
-          return true;
+          return saved;
         } catch (error) {
-          if (currentEventRef.current === eventId) setParticipantError((saved ? 'Зміни збережено. Відкрий подію повторно: ' : '') + error.message);
+          if (currentEventRef.current === eventId) {
+            const message = error.message === 'Invitation unavailable'
+              ? 'Увімкни запрошення для цієї події або додай гостя без @імені.'
+              : error.message;
+            setParticipantError((saved ? 'Зміни збережено. Відкрий подію повторно: ' : '') + message);
+          }
           return saved;
         } finally { participantLock.current = false; setParticipantBusy(false); }
       };
       const handleAddGuest = async () => {
-        const name = newGuestName.trim(); if (!name || name.length > 80) return;
-        const eventId = activeEvent?.id;
-        if (await runParticipantAction('add_guest',{display_name:name,weight:1}) && currentEventRef.current === eventId) {setNewGuestName('');setShowAddGuest(false);}
+        const name = newGuestName.trim();
+        const username = newGuestUsername.trim().replace(/^@/, '');
+        if (!name || name.length > 80 || !activeEvent) return;
+        if (username && !/^[a-zA-Z][a-zA-Z0-9_]{3,31}$/.test(username)) {
+          setParticipantError('Перевір написання @імені в Telegram.');
+          return;
+        }
+        const { id: eventId, title } = activeEvent;
+        const result = await runParticipantAction('add_guest', {display_name:name, weight:1, ...(username ? {telegram_username:username} : {})});
+        if (!result || currentEventRef.current !== eventId) return;
+        setNewGuestName('');
+        setNewGuestUsername('');
+        setShowAddGuest(false);
+        if (result.participant?.guest_invite_code) {
+          setGuestInvite({ eventId, id: result.participant.id, title, name, username, code: result.participant.guest_invite_code });
+        }
+      };
+
+      const inviteManualGuest = async (participant, replacement) => {
+        const { id: eventId, title } = activeEvent;
+        if (participantLock.current) return;
+        const username = replacement?.trim().replace(/^@/, '') || '';
+        if (username && !/^[a-z][a-z0-9_]{3,31}$/i.test(username)) {
+          setParticipantError('Перевір написання @імені в Telegram.');
+          return;
+        }
+        participantLock.current = true;
+        setParticipantBusy(true);
+        setParticipantError(null);
+        try {
+          const result = await api('issue_guest_invite', {
+            event_id: eventId, participant_id: participant.id,
+            ...(replacement !== undefined ? {replace:true, telegram_username:username || null} : {}),
+          });
+          if (currentEventRef.current === eventId) {
+            setGuestInvite({ eventId, id: participant.id, title, name: participant.display_name, ...result.data });
+          }
+        } catch {
+          if (currentEventRef.current === eventId) setParticipantError('Не вдалося створити персональне запрошення.');
+        } finally {
+          participantLock.current = false;
+          setParticipantBusy(false);
+        }
       };
       const saveParticipantEdit = async () => {
         const name = editingParticipantName.trim(); if (!editingParticipantId || !name || name.length > 80) return;
@@ -1026,6 +1201,7 @@ async function api(action, params = {}) {
               <p className="text-xs font-semibold text-zinc-500">Запрошення на вечірку</p>
               {preview && <>
                 <h1 className="text-2xl font-bold break-words">{preview.title}</h1>
+                {preview.guest_name && <p className="text-sm text-zinc-700">Персональне запрошення для {preview.guest_name}</p>}
                 {preview.host_name && <p className="text-sm text-zinc-600">Запрошує: {preview.host_name}</p>}
                 {[['Коли', preview.date_time], ['Де', preview.location], ['Дрескод', preview.dress_code], ['Тема', preview.theme]].filter(([, value]) => typeof value === 'string' && value).map(([label, value]) => <p key={label} className="text-sm break-words"><strong>{label}: </strong>{value}</p>)}
                 {preview.invitation_message && <p className="text-sm whitespace-pre-wrap break-words">{preview.invitation_message}</p>}
@@ -1332,6 +1508,8 @@ async function api(action, params = {}) {
                 </div>, document.body
               )}
 
+              {isEventOwner && <TelegramChatCard key={activeEvent.id} eventId={activeEvent.id} />}
+
               {/* PARTICIPANTS CARD */}
               <div className="bg-white/85 backdrop-blur-md rounded-[26px] p-4 border border-white">
                 <div className="flex items-center justify-between mb-3">
@@ -1339,9 +1517,15 @@ async function api(action, params = {}) {
                   {canManageParticipants && <button disabled={participantBusy} onClick={()=>setShowAddGuest(!showAddGuest)} className="text-xs font-semibold px-3 py-1.5 rounded-full bg-zinc-900 text-white flex items-center gap-1"><Icon name="Plus" size={13}/> Додати</button>}
                 </div>
                 {participantError && <div className="mb-3 p-3 rounded-2xl bg-rose-50 border border-rose-200 text-xs text-rose-700">{participantError}</div>}
+                {guestInvite?.eventId === activeEvent.id && canManageParticipants && <GuestInviteCard key={guestInvite.code} invite={guestInvite} busy={participantBusy}
+                  onClose={() => setGuestInvite(null)}
+                  onReplace={username => inviteManualGuest({ id:guestInvite.id, display_name:guestInvite.name }, username)} />}
                 {showAddGuest && canManageParticipants && <div className="mb-3 p-3.5 rounded-2xl bg-zinc-50 border border-zinc-200/80 space-y-2.5">
                   <input maxLength={80} placeholder="Імʼя гостя" value={newGuestName} onChange={e=>setNewGuestName(e.target.value)} className="w-full text-sm bg-white px-3.5 py-2 rounded-xl border border-zinc-200"/>
-                  <div className="flex justify-end gap-2"><button onClick={()=>setShowAddGuest(false)} className="px-3 py-1.5 text-xs text-zinc-500">Скасувати</button><button disabled={participantBusy || !newGuestName.trim()} onClick={handleAddGuest} className="px-4 py-1.5 bg-zinc-900 text-white text-xs font-semibold rounded-full disabled:opacity-40">Зберегти</button></div>
+                  <input aria-label="Ім’я користувача в Telegram" maxLength={33} placeholder="@username · необов’язково"
+                    autoCapitalize="none" spellCheck={false} value={newGuestUsername} onChange={e=>setNewGuestUsername(e.target.value)}
+                    className="w-full text-sm bg-white px-3.5 py-2 rounded-xl border border-zinc-200" />
+                  <div className="flex justify-end gap-2"><button onClick={()=>{setShowAddGuest(false);setNewGuestName('');setNewGuestUsername('');}} className="px-3 py-1.5 text-xs text-zinc-500">Скасувати</button><button disabled={participantBusy || !newGuestName.trim()} onClick={handleAddGuest} className="px-4 py-1.5 bg-zinc-900 text-white text-xs font-semibold rounded-full disabled:opacity-40">Зберегти</button></div>
                 </div>}
                 <div className="space-y-2">
                   {activeParticipants.map(p=>{
@@ -1357,6 +1541,10 @@ async function api(action, params = {}) {
                         </div>
                         {canManageParticipants && !editing && <div className="flex items-center gap-1"><button disabled={participantBusy} onClick={()=>{setEditingParticipantId(p.id);setEditingParticipantName(p.display_name);}} className="text-zinc-400 p-1" title="Редагувати імʼя"><Icon name="Pencil" size={14}/></button>{p.role!=='owner' && (p.role!=='coorganizer'||isEventOwner) && <button disabled={participantBusy} onClick={()=>removeParticipant(p.id)} className="text-zinc-400 p-1" title="Видалити учасника"><Icon name="X" size={14}/></button>}</div>}
                       </div>
+                      {canManageParticipants && !p.profile_id && !editing && <button disabled={participantBusy}
+                        onClick={() => inviteManualGuest(p)} className="ml-10 mt-2 rounded-full bg-white px-2.5 py-1 text-[11px] font-semibold">
+                        Запросити в Telegram
+                      </button>}
                       {canManageParticipants && p.profile_id && p.role!=='owner' && <div className="flex flex-wrap gap-1.5 mt-2 pl-10"><button disabled={participantBusy} onClick={()=>changeParticipantRole(p,p.role==='coorganizer'?'member':'coorganizer')} className="px-2.5 py-1 rounded-full bg-white border border-zinc-200 text-[10px] font-medium text-zinc-600">{p.role==='coorganizer'?'Зробити учасником':'Зробити співорганізатором'}</button>{isEventOwner && <button disabled={participantBusy} onClick={()=>transferOwnership(p)} className="px-2.5 py-1 rounded-full bg-white border border-zinc-200 text-[10px] font-medium text-zinc-600">Передати власність</button>}</div>}
                     </div>;
                   })}

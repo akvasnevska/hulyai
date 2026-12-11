@@ -1,6 +1,7 @@
 
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { makeEventLink, parseLinkInput } from "./event-link.ts";
+import { sendAssignmentPing } from "./telegram-ping.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin":
@@ -381,22 +382,59 @@ if ([
 // INVITATIONS & RSVP
 // ==========================================
 
+if (["issue_guest_invite", "telegram_chat"].includes(body.action)) {
+  const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  if (typeof body.event_id !== "string" || !uuid.test(body.event_id)) {
+    return respond({ error: "Invalid event ID" }, 400);
+  }
+  const args = { p_profile_id: profileId, p_event_id: body.event_id };
+  let result;
+  if (body.action === "issue_guest_invite") {
+    if (typeof body.participant_id !== "string" || !uuid.test(body.participant_id)) {
+      return respond({ error: "Invalid participant ID" }, 400);
+    }
+    const username = body.telegram_username;
+    if (username != null && (typeof username !== "string" || !/^[a-z][a-z0-9_]{3,31}$/i.test(username))) {
+      return respond({ error: "Invalid Telegram username" }, 400);
+    }
+    result = await supabase.rpc("issue_hulyai_guest_invite", {
+      ...args, p_participant_id: body.participant_id, p_expected_username: username ?? null,
+      p_replace: body.replace === true,
+    });
+  } else {
+    if (!["status", "prepare", "disconnect"].includes(body.operation)) {
+      return respond({ error: "Invalid action" }, 400);
+    }
+    result = await supabase.rpc("manage_hulyai_telegram_chat", { ...args, p_action: body.operation });
+  }
+  if (result.error) {
+    const { message } = result.error;
+    if (message === "Forbidden") return respond({ error: message }, 403);
+    if (["Invitation unavailable", "Participant unavailable"].includes(message)) {
+      return respond({ error: message }, 404);
+    }
+    return respond({ error: "Telegram operation failed" }, 500);
+  }
+  return respond({ success: true, data: result.data });
+}
+
 // PREVIEW INVITATION
 if (body.action === "preview_invitation") {
   const inviteCode = body.invite_code;
 
   if (
     typeof inviteCode !== "string" ||
-    !/^[a-f0-9]{32}$/.test(inviteCode)
+    !/^g?[a-f0-9]{32}$/.test(inviteCode)
   ) {
     return respond({ error: "Invalid invitation" }, 400);
   }
 
   const { data, error } = await supabase.rpc(
-    "preview_hulyai_invitation",
+    inviteCode.startsWith("g") ? "use_hulyai_guest_invite" : "preview_hulyai_invitation",
     {
       p_profile_id: profileId,
       p_invite_code: inviteCode,
+      ...(inviteCode.startsWith("g") ? { p_status: null } : {}),
     },
   );
 
@@ -421,7 +459,7 @@ if (body.action === "respond_invitation") {
 
   if (
     typeof inviteCode !== "string" ||
-    !/^[a-f0-9]{32}$/.test(inviteCode)
+    !/^g?[a-f0-9]{32}$/.test(inviteCode)
   ) {
     return respond({ error: "Invalid invitation" }, 400);
   }
@@ -431,7 +469,7 @@ if (body.action === "respond_invitation") {
   }
 
   const { data, error } = await supabase.rpc(
-    "respond_hulyai_invitation",
+    inviteCode.startsWith("g") ? "use_hulyai_guest_invite" : "respond_hulyai_invitation",
     {
       p_profile_id: profileId,
       p_invite_code: inviteCode,
@@ -678,7 +716,13 @@ if (
     rpcArgs.p_weight = weight;
 
     if (body.action === "add_guest") {
-      rpcName = "add_hulyai_guest";
+      if (body.telegram_username !== undefined && (
+        typeof body.telegram_username !== "string" || !/^[a-z][a-z0-9_]{3,31}$/i.test(body.telegram_username)
+      )) {
+        return respond({ error: "Invalid Telegram username" }, 400);
+      }
+      rpcName = body.telegram_username ? "add_hulyai_guest_with_invite" : "add_hulyai_guest";
+      if (body.telegram_username) rpcArgs.p_expected_username = body.telegram_username;
     } else {
       rpcName = "update_hulyai_participant";
       rpcArgs.p_participant_id = participantId;
@@ -710,6 +754,7 @@ if (
       [
         "Event unavailable",
         "Participant unavailable",
+        "Invitation unavailable",
       ].includes(error.message)
     ) {
       return respond({ error: error.message }, 404);
@@ -917,6 +962,8 @@ if (
     }
   }
 
+  const sendsAssignment = ["add_dish", "update_dish", "add_shopping_item", "update_shopping_item"]
+    .includes(body.action);
   const { data, error } =
     body.action === "get_shopping"
       ? await supabase.rpc(
@@ -929,7 +976,7 @@ if (
           },
         )
       : await supabase.rpc(
-          "manage_hulyai_planning",
+          sendsAssignment ? "hulyai_planning_with_ping" : "manage_hulyai_planning",
           {
             p_profile_id: profileId,
             p_event_id: eventId,
@@ -992,9 +1039,13 @@ if (
     }, 500);
   }
 
+  if (sendsAssignment && data?.ping && typeof data.data?.name === "string") {
+    await sendAssignmentPing(data.ping, eventId, body.action, data.data.name);
+  }
+
   return respond({
     success: true,
-    data,
+    data: sendsAssignment ? data?.data : data,
   }, [
     "add_dish",
     "add_shopping_item",
