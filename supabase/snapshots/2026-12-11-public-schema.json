@@ -1,0 +1,2116 @@
+{
+  "captured_on": "2026-12-11",
+  "scope": "public schema catalog; no table rows; not pg_dump or migration",
+  "tables": [
+    {
+      "name": "event_invitations",
+      "rls": true,
+      "force_rls": false,
+      "owner": "postgres",
+      "acl": "{postgres=arwdDxtm/postgres,service_role=arwdDxtm/postgres}"
+    },
+    {
+      "name": "expense_items",
+      "rls": true,
+      "force_rls": false,
+      "owner": "postgres",
+      "acl": "{postgres=arwdDxtm/postgres,service_role=arwdDxtm/postgres}"
+    },
+    {
+      "name": "settlements",
+      "rls": true,
+      "force_rls": false,
+      "owner": "postgres",
+      "acl": "{postgres=arwdDxtm/postgres,service_role=arwdDxtm/postgres}"
+    },
+    {
+      "name": "finance_history",
+      "rls": true,
+      "force_rls": false,
+      "owner": "postgres",
+      "acl": "{postgres=arwdDxtm/postgres,service_role=arwdDxtm/postgres}"
+    },
+    {
+      "name": "finance_requests",
+      "rls": true,
+      "force_rls": false,
+      "owner": "postgres",
+      "acl": "{postgres=arwdDxtm/postgres,service_role=arwdDxtm/postgres}"
+    },
+    {
+      "name": "dishes",
+      "rls": true,
+      "force_rls": false,
+      "owner": "postgres",
+      "acl": "{postgres=arwdDxtm/postgres,service_role=arwdDxtm/postgres}"
+    },
+    {
+      "name": "shopping_items",
+      "rls": true,
+      "force_rls": false,
+      "owner": "postgres",
+      "acl": "{postgres=arwdDxtm/postgres,service_role=arwdDxtm/postgres}"
+    },
+    {
+      "name": "expense_splits",
+      "rls": true,
+      "force_rls": false,
+      "owner": "postgres",
+      "acl": "{postgres=arwdDxtm/postgres,service_role=arwdDxtm/postgres}"
+    },
+    {
+      "name": "app_sessions",
+      "rls": true,
+      "force_rls": false,
+      "owner": "postgres",
+      "acl": "{postgres=arwdDxtm/postgres,service_role=arwdDxtm/postgres}"
+    },
+    {
+      "name": "profiles",
+      "rls": true,
+      "force_rls": false,
+      "owner": "postgres",
+      "acl": "{postgres=arwdDxtm/postgres,service_role=arwdDxtm/postgres}"
+    },
+    {
+      "name": "events",
+      "rls": true,
+      "force_rls": false,
+      "owner": "postgres",
+      "acl": "{postgres=arwdDxtm/postgres,service_role=arwdDxtm/postgres}"
+    },
+    {
+      "name": "event_participants",
+      "rls": true,
+      "force_rls": false,
+      "owner": "postgres",
+      "acl": "{postgres=arwdDxtm/postgres,service_role=arwdDxtm/postgres}"
+    },
+    {
+      "name": "expenses",
+      "rls": true,
+      "force_rls": false,
+      "owner": "postgres",
+      "acl": "{postgres=arwdDxtm/postgres,service_role=arwdDxtm/postgres}"
+    }
+  ],
+  "columns": [
+    {
+      "table_name": "app_sessions",
+      "attnum": 1,
+      "attname": "id",
+      "type": "uuid",
+      "attnotnull": true,
+      "default_expr": "gen_random_uuid()",
+      "attidentity": "",
+      "attgenerated": "",
+      "acl": null
+    },
+    {
+      "table_name": "app_sessions",
+      "attnum": 2,
+      "attname": "profile_id",
+      "type": "uuid",
+      "attnotnull": true,
+      "default_expr": null,
+      "attidentity": "",
+      "attgenerated": "",
+      "acl": null
+    },
+    {
+      "table_name": "app_sessions",
+      "attnum": 3,
+      "attname": "token_hash",
+      "type": "text",
+      "attnotnull": true,
+      "default_expr": null,
+      "attidentity": "",
+      "attgenerated": "",
+      "acl": null
+    },
+    {
+      "table_name": "app_sessions",
+      "attnum": 4,
+      "attname": "created_at",
+      "type": "timestamp with time zone",
+      "attnotnull": true,
+      "default_expr": "now()",
+      "attidentity": "",
+      "attgenerated": "",
+      "acl": null
+    },
+    {
+      "table_name": "app_sessions",
+      "attnum": 5,
+      "attname": "expires_at",
+      "type": "timestamp with time zone",
+      "attnotnull": true,
+      "default_expr": null,
+      "attidentity": "",
+      "attgenerated": "",
+      "acl": null
+    },
+    {
+      "table_name": "app_sessions",
+      "attnum": 6,
+      "attname": "revoked_at",
+      "type": "timestamp with time zone",
+      "attnotnull": false,
+      "default_expr": null,
+      "attidentity": "",
+      "attgenerated": "",
+      "acl": null
+    },
+    {
+      "table_name": "dishes",
+      "attnum": 1,
+      "attname": "id",
+      "type": "uuid",
+      "attnotnull": true,
+      "default_expr": "gen_random_uuid()",
+      "attidentity": "",
+      "attgenerated": "",
+      "acl": null
+    },
+    {
+      "table_name": "dishes",
+      "attnum": 2,
+      "attname": "event_id",
+      "type": "uuid",
+      "attnotnull": true,
+      "default_expr": null,
+      "attidentity": "",
+      "attgenerated": "",
+      "acl": null
+    },
+    {
+      "table_name": "dishes",
+      "attnum": 3,
+      "attname": "name",
+      "type": "text",
+      "attnotnull": true,
+      "default_expr": null,
+      "attidentity": "",
+      "attgenerated": "",
+      "acl": null
+    },
+    {
+      "table_name": "dishes",
+      "attnum": 4,
+      "attname": "responsible_participant_id",
+      "type": "uuid",
+      "attnotnull": false,
+      "default_expr": null,
+      "attidentity": "",
+      "attgenerated": "",
+      "acl": null
+    },
+    {
+      "table_name": "dishes",
+      "attnum": 5,
+      "attname": "created_at",
+      "type": "timestamp with time zone",
+      "attnotnull": false,
+      "default_expr": "now()",
+      "attidentity": "",
+      "attgenerated": "",
+      "acl": null
+    },
+    {
+      "table_name": "event_invitations",
+      "attnum": 1,
+      "attname": "id",
+      "type": "uuid",
+      "attnotnull": true,
+      "default_expr": "gen_random_uuid()",
+      "attidentity": "",
+      "attgenerated": "",
+      "acl": null
+    },
+    {
+      "table_name": "event_invitations",
+      "attnum": 2,
+      "attname": "event_id",
+      "type": "uuid",
+      "attnotnull": true,
+      "default_expr": null,
+      "attidentity": "",
+      "attgenerated": "",
+      "acl": null
+    },
+    {
+      "table_name": "event_invitations",
+      "attnum": 3,
+      "attname": "profile_id",
+      "type": "uuid",
+      "attnotnull": true,
+      "default_expr": null,
+      "attidentity": "",
+      "attgenerated": "",
+      "acl": null
+    },
+    {
+      "table_name": "event_invitations",
+      "attnum": 4,
+      "attname": "status",
+      "type": "text",
+      "attnotnull": true,
+      "default_expr": "'pending'::text",
+      "attidentity": "",
+      "attgenerated": "",
+      "acl": null
+    },
+    {
+      "table_name": "event_invitations",
+      "attnum": 5,
+      "attname": "created_at",
+      "type": "timestamp with time zone",
+      "attnotnull": true,
+      "default_expr": "now()",
+      "attidentity": "",
+      "attgenerated": "",
+      "acl": null
+    },
+    {
+      "table_name": "event_invitations",
+      "attnum": 6,
+      "attname": "responded_at",
+      "type": "timestamp with time zone",
+      "attnotnull": false,
+      "default_expr": null,
+      "attidentity": "",
+      "attgenerated": "",
+      "acl": null
+    },
+    {
+      "table_name": "event_invitations",
+      "attnum": 7,
+      "attname": "updated_at",
+      "type": "timestamp with time zone",
+      "attnotnull": true,
+      "default_expr": "now()",
+      "attidentity": "",
+      "attgenerated": "",
+      "acl": null
+    },
+    {
+      "table_name": "event_participants",
+      "attnum": 1,
+      "attname": "id",
+      "type": "uuid",
+      "attnotnull": true,
+      "default_expr": "gen_random_uuid()",
+      "attidentity": "",
+      "attgenerated": "",
+      "acl": null
+    },
+    {
+      "table_name": "event_participants",
+      "attnum": 2,
+      "attname": "event_id",
+      "type": "uuid",
+      "attnotnull": true,
+      "default_expr": null,
+      "attidentity": "",
+      "attgenerated": "",
+      "acl": null
+    },
+    {
+      "table_name": "event_participants",
+      "attnum": 3,
+      "attname": "telegram_id",
+      "type": "bigint",
+      "attnotnull": false,
+      "default_expr": null,
+      "attidentity": "",
+      "attgenerated": "",
+      "acl": null
+    },
+    {
+      "table_name": "event_participants",
+      "attnum": 4,
+      "attname": "display_name",
+      "type": "text",
+      "attnotnull": true,
+      "default_expr": null,
+      "attidentity": "",
+      "attgenerated": "",
+      "acl": null
+    },
+    {
+      "table_name": "event_participants",
+      "attnum": 5,
+      "attname": "weight",
+      "type": "integer",
+      "attnotnull": true,
+      "default_expr": "1",
+      "attidentity": "",
+      "attgenerated": "",
+      "acl": null
+    },
+    {
+      "table_name": "event_participants",
+      "attnum": 6,
+      "attname": "color_id",
+      "type": "text",
+      "attnotnull": true,
+      "default_expr": "'mint'::text",
+      "attidentity": "",
+      "attgenerated": "",
+      "acl": null
+    },
+    {
+      "table_name": "event_participants",
+      "attnum": 7,
+      "attname": "note",
+      "type": "text",
+      "attnotnull": false,
+      "default_expr": null,
+      "attidentity": "",
+      "attgenerated": "",
+      "acl": null
+    },
+    {
+      "table_name": "event_participants",
+      "attnum": 8,
+      "attname": "created_at",
+      "type": "timestamp with time zone",
+      "attnotnull": false,
+      "default_expr": "now()",
+      "attidentity": "",
+      "attgenerated": "",
+      "acl": null
+    },
+    {
+      "table_name": "event_participants",
+      "attnum": 9,
+      "attname": "role",
+      "type": "text",
+      "attnotnull": true,
+      "default_expr": "'member'::text",
+      "attidentity": "",
+      "attgenerated": "",
+      "acl": null
+    },
+    {
+      "table_name": "event_participants",
+      "attnum": 10,
+      "attname": "profile_id",
+      "type": "uuid",
+      "attnotnull": false,
+      "default_expr": null,
+      "attidentity": "",
+      "attgenerated": "",
+      "acl": null
+    },
+    {
+      "table_name": "event_participants",
+      "attnum": 11,
+      "attname": "is_active",
+      "type": "boolean",
+      "attnotnull": true,
+      "default_expr": "true",
+      "attidentity": "",
+      "attgenerated": "",
+      "acl": null
+    },
+    {
+      "table_name": "event_participants",
+      "attnum": 12,
+      "attname": "removed_at",
+      "type": "timestamp with time zone",
+      "attnotnull": false,
+      "default_expr": null,
+      "attidentity": "",
+      "attgenerated": "",
+      "acl": null
+    },
+    {
+      "table_name": "event_participants",
+      "attnum": 13,
+      "attname": "removed_by_profile_id",
+      "type": "uuid",
+      "attnotnull": false,
+      "default_expr": null,
+      "attidentity": "",
+      "attgenerated": "",
+      "acl": null
+    },
+    {
+      "table_name": "events",
+      "attnum": 1,
+      "attname": "id",
+      "type": "uuid",
+      "attnotnull": true,
+      "default_expr": "gen_random_uuid()",
+      "attidentity": "",
+      "attgenerated": "",
+      "acl": null
+    },
+    {
+      "table_name": "events",
+      "attnum": 2,
+      "attname": "invite_code",
+      "type": "text",
+      "attnotnull": true,
+      "default_expr": null,
+      "attidentity": "",
+      "attgenerated": "",
+      "acl": null
+    },
+    {
+      "table_name": "events",
+      "attnum": 3,
+      "attname": "event_type",
+      "type": "text",
+      "attnotnull": true,
+      "default_expr": "'new_year'::text",
+      "attidentity": "",
+      "attgenerated": "",
+      "acl": null
+    },
+    {
+      "table_name": "events",
+      "attnum": 4,
+      "attname": "title",
+      "type": "text",
+      "attnotnull": true,
+      "default_expr": null,
+      "attidentity": "",
+      "attgenerated": "",
+      "acl": null
+    },
+    {
+      "table_name": "events",
+      "attnum": 5,
+      "attname": "currency",
+      "type": "text",
+      "attnotnull": true,
+      "default_expr": "'PLN'::text",
+      "attidentity": "",
+      "attgenerated": "",
+      "acl": null
+    },
+    {
+      "table_name": "events",
+      "attnum": 6,
+      "attname": "date_time",
+      "type": "text",
+      "attnotnull": false,
+      "default_expr": null,
+      "attidentity": "",
+      "attgenerated": "",
+      "acl": null
+    },
+    {
+      "table_name": "events",
+      "attnum": 7,
+      "attname": "target_iso",
+      "type": "timestamp with time zone",
+      "attnotnull": false,
+      "default_expr": null,
+      "attidentity": "",
+      "attgenerated": "",
+      "acl": null
+    },
+    {
+      "table_name": "events",
+      "attnum": 8,
+      "attname": "location",
+      "type": "text",
+      "attnotnull": false,
+      "default_expr": null,
+      "attidentity": "",
+      "attgenerated": "",
+      "acl": null
+    },
+    {
+      "table_name": "events",
+      "attnum": 9,
+      "attname": "dress_code",
+      "type": "text",
+      "attnotnull": false,
+      "default_expr": null,
+      "attidentity": "",
+      "attgenerated": "",
+      "acl": null
+    },
+    {
+      "table_name": "events",
+      "attnum": 10,
+      "attname": "theme",
+      "type": "text",
+      "attnotnull": false,
+      "default_expr": null,
+      "attidentity": "",
+      "attgenerated": "",
+      "acl": null
+    },
+    {
+      "table_name": "events",
+      "attnum": 11,
+      "attname": "gift_concept",
+      "type": "text",
+      "attnotnull": false,
+      "default_expr": "'dobbelspel'::text",
+      "attidentity": "",
+      "attgenerated": "",
+      "acl": null
+    },
+    {
+      "table_name": "events",
+      "attnum": 12,
+      "attname": "created_by",
+      "type": "bigint",
+      "attnotnull": false,
+      "default_expr": null,
+      "attidentity": "",
+      "attgenerated": "",
+      "acl": null
+    },
+    {
+      "table_name": "events",
+      "attnum": 13,
+      "attname": "created_at",
+      "type": "timestamp with time zone",
+      "attnotnull": false,
+      "default_expr": "now()",
+      "attidentity": "",
+      "attgenerated": "",
+      "acl": null
+    },
+    {
+      "table_name": "events",
+      "attnum": 14,
+      "attname": "owner_profile_id",
+      "type": "uuid",
+      "attnotnull": false,
+      "default_expr": null,
+      "attidentity": "",
+      "attgenerated": "",
+      "acl": null
+    },
+    {
+      "table_name": "events",
+      "attnum": 15,
+      "attname": "invitation_message",
+      "type": "text",
+      "attnotnull": false,
+      "default_expr": null,
+      "attidentity": "",
+      "attgenerated": "",
+      "acl": null
+    },
+    {
+      "table_name": "events",
+      "attnum": 16,
+      "attname": "invitation_template",
+      "type": "text",
+      "attnotnull": true,
+      "default_expr": "'classic'::text",
+      "attidentity": "",
+      "attgenerated": "",
+      "acl": null
+    },
+    {
+      "table_name": "events",
+      "attnum": 17,
+      "attname": "invitations_enabled",
+      "type": "boolean",
+      "attnotnull": true,
+      "default_expr": "true",
+      "attidentity": "",
+      "attgenerated": "",
+      "acl": null
+    },
+    {
+      "table_name": "expense_items",
+      "attnum": 1,
+      "attname": "expense_id",
+      "type": "uuid",
+      "attnotnull": true,
+      "default_expr": null,
+      "attidentity": "",
+      "attgenerated": "",
+      "acl": null
+    },
+    {
+      "table_name": "expense_items",
+      "attnum": 2,
+      "attname": "shopping_item_id",
+      "type": "uuid",
+      "attnotnull": true,
+      "default_expr": null,
+      "attidentity": "",
+      "attgenerated": "",
+      "acl": null
+    },
+    {
+      "table_name": "expense_splits",
+      "attnum": 1,
+      "attname": "expense_id",
+      "type": "uuid",
+      "attnotnull": true,
+      "default_expr": null,
+      "attidentity": "",
+      "attgenerated": "",
+      "acl": null
+    },
+    {
+      "table_name": "expense_splits",
+      "attnum": 2,
+      "attname": "participant_id",
+      "type": "uuid",
+      "attnotnull": true,
+      "default_expr": null,
+      "attidentity": "",
+      "attgenerated": "",
+      "acl": null
+    },
+    {
+      "table_name": "expense_splits",
+      "attnum": 3,
+      "attname": "share_cents",
+      "type": "bigint",
+      "attnotnull": true,
+      "default_expr": null,
+      "attidentity": "",
+      "attgenerated": "",
+      "acl": null
+    },
+    {
+      "table_name": "expenses",
+      "attnum": 1,
+      "attname": "id",
+      "type": "uuid",
+      "attnotnull": true,
+      "default_expr": "gen_random_uuid()",
+      "attidentity": "",
+      "attgenerated": "",
+      "acl": null
+    },
+    {
+      "table_name": "expenses",
+      "attnum": 2,
+      "attname": "event_id",
+      "type": "uuid",
+      "attnotnull": true,
+      "default_expr": null,
+      "attidentity": "",
+      "attgenerated": "",
+      "acl": null
+    },
+    {
+      "table_name": "expenses",
+      "attnum": 3,
+      "attname": "shopping_item_id",
+      "type": "uuid",
+      "attnotnull": false,
+      "default_expr": null,
+      "attidentity": "",
+      "attgenerated": "",
+      "acl": null
+    },
+    {
+      "table_name": "expenses",
+      "attnum": 4,
+      "attname": "title",
+      "type": "text",
+      "attnotnull": true,
+      "default_expr": null,
+      "attidentity": "",
+      "attgenerated": "",
+      "acl": null
+    },
+    {
+      "table_name": "expenses",
+      "attnum": 5,
+      "attname": "amount",
+      "type": "numeric(10,2)",
+      "attnotnull": true,
+      "default_expr": null,
+      "attidentity": "",
+      "attgenerated": "",
+      "acl": null
+    },
+    {
+      "table_name": "expenses",
+      "attnum": 6,
+      "attname": "paid_by_participant_id",
+      "type": "uuid",
+      "attnotnull": true,
+      "default_expr": null,
+      "attidentity": "",
+      "attgenerated": "",
+      "acl": null
+    },
+    {
+      "table_name": "expenses",
+      "attnum": 7,
+      "attname": "created_at",
+      "type": "timestamp with time zone",
+      "attnotnull": false,
+      "default_expr": "now()",
+      "attidentity": "",
+      "attgenerated": "",
+      "acl": null
+    },
+    {
+      "table_name": "expenses",
+      "attnum": 8,
+      "attname": "author_profile_id",
+      "type": "uuid",
+      "attnotnull": false,
+      "default_expr": null,
+      "attidentity": "",
+      "attgenerated": "",
+      "acl": null
+    },
+    {
+      "table_name": "expenses",
+      "attnum": 9,
+      "attname": "expense_date",
+      "type": "date",
+      "attnotnull": true,
+      "default_expr": "CURRENT_DATE",
+      "attidentity": "",
+      "attgenerated": "",
+      "acl": null
+    },
+    {
+      "table_name": "expenses",
+      "attnum": 10,
+      "attname": "comment",
+      "type": "text",
+      "attnotnull": false,
+      "default_expr": null,
+      "attidentity": "",
+      "attgenerated": "",
+      "acl": null
+    },
+    {
+      "table_name": "expenses",
+      "attnum": 11,
+      "attname": "split_mode",
+      "type": "text",
+      "attnotnull": true,
+      "default_expr": "'equal'::text",
+      "attidentity": "",
+      "attgenerated": "",
+      "acl": null
+    },
+    {
+      "table_name": "expenses",
+      "attnum": 12,
+      "attname": "voided_at",
+      "type": "timestamp with time zone",
+      "attnotnull": false,
+      "default_expr": null,
+      "attidentity": "",
+      "attgenerated": "",
+      "acl": null
+    },
+    {
+      "table_name": "expenses",
+      "attnum": 13,
+      "attname": "revision",
+      "type": "integer",
+      "attnotnull": true,
+      "default_expr": "1",
+      "attidentity": "",
+      "attgenerated": "",
+      "acl": null
+    },
+    {
+      "table_name": "finance_history",
+      "attnum": 1,
+      "attname": "id",
+      "type": "bigint",
+      "attnotnull": true,
+      "default_expr": null,
+      "attidentity": "a",
+      "attgenerated": "",
+      "acl": null
+    },
+    {
+      "table_name": "finance_history",
+      "attnum": 2,
+      "attname": "event_id",
+      "type": "uuid",
+      "attnotnull": true,
+      "default_expr": null,
+      "attidentity": "",
+      "attgenerated": "",
+      "acl": null
+    },
+    {
+      "table_name": "finance_history",
+      "attnum": 3,
+      "attname": "record_id",
+      "type": "uuid",
+      "attnotnull": true,
+      "default_expr": null,
+      "attidentity": "",
+      "attgenerated": "",
+      "acl": null
+    },
+    {
+      "table_name": "finance_history",
+      "attnum": 4,
+      "attname": "actor_profile_id",
+      "type": "uuid",
+      "attnotnull": true,
+      "default_expr": null,
+      "attidentity": "",
+      "attgenerated": "",
+      "acl": null
+    },
+    {
+      "table_name": "finance_history",
+      "attnum": 5,
+      "attname": "action",
+      "type": "text",
+      "attnotnull": true,
+      "default_expr": null,
+      "attidentity": "",
+      "attgenerated": "",
+      "acl": null
+    },
+    {
+      "table_name": "finance_history",
+      "attnum": 6,
+      "attname": "before_data",
+      "type": "jsonb",
+      "attnotnull": false,
+      "default_expr": null,
+      "attidentity": "",
+      "attgenerated": "",
+      "acl": null
+    },
+    {
+      "table_name": "finance_history",
+      "attnum": 7,
+      "attname": "after_data",
+      "type": "jsonb",
+      "attnotnull": false,
+      "default_expr": null,
+      "attidentity": "",
+      "attgenerated": "",
+      "acl": null
+    },
+    {
+      "table_name": "finance_history",
+      "attnum": 8,
+      "attname": "created_at",
+      "type": "timestamp with time zone",
+      "attnotnull": true,
+      "default_expr": "now()",
+      "attidentity": "",
+      "attgenerated": "",
+      "acl": null
+    },
+    {
+      "table_name": "finance_requests",
+      "attnum": 1,
+      "attname": "event_id",
+      "type": "uuid",
+      "attnotnull": true,
+      "default_expr": null,
+      "attidentity": "",
+      "attgenerated": "",
+      "acl": null
+    },
+    {
+      "table_name": "finance_requests",
+      "attnum": 2,
+      "attname": "profile_id",
+      "type": "uuid",
+      "attnotnull": true,
+      "default_expr": null,
+      "attidentity": "",
+      "attgenerated": "",
+      "acl": null
+    },
+    {
+      "table_name": "finance_requests",
+      "attnum": 3,
+      "attname": "request_id",
+      "type": "uuid",
+      "attnotnull": true,
+      "default_expr": null,
+      "attidentity": "",
+      "attgenerated": "",
+      "acl": null
+    },
+    {
+      "table_name": "finance_requests",
+      "attnum": 4,
+      "attname": "action",
+      "type": "text",
+      "attnotnull": true,
+      "default_expr": null,
+      "attidentity": "",
+      "attgenerated": "",
+      "acl": null
+    },
+    {
+      "table_name": "finance_requests",
+      "attnum": 5,
+      "attname": "payload",
+      "type": "jsonb",
+      "attnotnull": true,
+      "default_expr": null,
+      "attidentity": "",
+      "attgenerated": "",
+      "acl": null
+    },
+    {
+      "table_name": "finance_requests",
+      "attnum": 6,
+      "attname": "result",
+      "type": "jsonb",
+      "attnotnull": true,
+      "default_expr": null,
+      "attidentity": "",
+      "attgenerated": "",
+      "acl": null
+    },
+    {
+      "table_name": "profiles",
+      "attnum": 1,
+      "attname": "id",
+      "type": "uuid",
+      "attnotnull": true,
+      "default_expr": "gen_random_uuid()",
+      "attidentity": "",
+      "attgenerated": "",
+      "acl": null
+    },
+    {
+      "table_name": "profiles",
+      "attnum": 2,
+      "attname": "telegram_id",
+      "type": "bigint",
+      "attnotnull": false,
+      "default_expr": null,
+      "attidentity": "",
+      "attgenerated": "",
+      "acl": null
+    },
+    {
+      "table_name": "profiles",
+      "attnum": 3,
+      "attname": "first_name",
+      "type": "text",
+      "attnotnull": true,
+      "default_expr": null,
+      "attidentity": "",
+      "attgenerated": "",
+      "acl": null
+    },
+    {
+      "table_name": "profiles",
+      "attnum": 4,
+      "attname": "username",
+      "type": "text",
+      "attnotnull": false,
+      "default_expr": null,
+      "attidentity": "",
+      "attgenerated": "",
+      "acl": null
+    },
+    {
+      "table_name": "profiles",
+      "attnum": 5,
+      "attname": "avatar_url",
+      "type": "text",
+      "attnotnull": false,
+      "default_expr": null,
+      "attidentity": "",
+      "attgenerated": "",
+      "acl": null
+    },
+    {
+      "table_name": "profiles",
+      "attnum": 6,
+      "attname": "created_at",
+      "type": "timestamp with time zone",
+      "attnotnull": false,
+      "default_expr": "now()",
+      "attidentity": "",
+      "attgenerated": "",
+      "acl": null
+    },
+    {
+      "table_name": "settlements",
+      "attnum": 1,
+      "attname": "id",
+      "type": "uuid",
+      "attnotnull": true,
+      "default_expr": "gen_random_uuid()",
+      "attidentity": "",
+      "attgenerated": "",
+      "acl": null
+    },
+    {
+      "table_name": "settlements",
+      "attnum": 2,
+      "attname": "event_id",
+      "type": "uuid",
+      "attnotnull": true,
+      "default_expr": null,
+      "attidentity": "",
+      "attgenerated": "",
+      "acl": null
+    },
+    {
+      "table_name": "settlements",
+      "attnum": 3,
+      "attname": "author_profile_id",
+      "type": "uuid",
+      "attnotnull": true,
+      "default_expr": null,
+      "attidentity": "",
+      "attgenerated": "",
+      "acl": null
+    },
+    {
+      "table_name": "settlements",
+      "attnum": 4,
+      "attname": "from_participant_id",
+      "type": "uuid",
+      "attnotnull": true,
+      "default_expr": null,
+      "attidentity": "",
+      "attgenerated": "",
+      "acl": null
+    },
+    {
+      "table_name": "settlements",
+      "attnum": 5,
+      "attname": "to_participant_id",
+      "type": "uuid",
+      "attnotnull": true,
+      "default_expr": null,
+      "attidentity": "",
+      "attgenerated": "",
+      "acl": null
+    },
+    {
+      "table_name": "settlements",
+      "attnum": 6,
+      "attname": "amount_cents",
+      "type": "bigint",
+      "attnotnull": true,
+      "default_expr": null,
+      "attidentity": "",
+      "attgenerated": "",
+      "acl": null
+    },
+    {
+      "table_name": "settlements",
+      "attnum": 7,
+      "attname": "created_at",
+      "type": "timestamp with time zone",
+      "attnotnull": true,
+      "default_expr": "now()",
+      "attidentity": "",
+      "attgenerated": "",
+      "acl": null
+    },
+    {
+      "table_name": "settlements",
+      "attnum": 8,
+      "attname": "voided_at",
+      "type": "timestamp with time zone",
+      "attnotnull": false,
+      "default_expr": null,
+      "attidentity": "",
+      "attgenerated": "",
+      "acl": null
+    },
+    {
+      "table_name": "shopping_items",
+      "attnum": 1,
+      "attname": "id",
+      "type": "uuid",
+      "attnotnull": true,
+      "default_expr": "gen_random_uuid()",
+      "attidentity": "",
+      "attgenerated": "",
+      "acl": null
+    },
+    {
+      "table_name": "shopping_items",
+      "attnum": 2,
+      "attname": "event_id",
+      "type": "uuid",
+      "attnotnull": true,
+      "default_expr": null,
+      "attidentity": "",
+      "attgenerated": "",
+      "acl": null
+    },
+    {
+      "table_name": "shopping_items",
+      "attnum": 3,
+      "attname": "dish_id",
+      "type": "uuid",
+      "attnotnull": false,
+      "default_expr": null,
+      "attidentity": "",
+      "attgenerated": "",
+      "acl": null
+    },
+    {
+      "table_name": "shopping_items",
+      "attnum": 4,
+      "attname": "responsible_participant_id",
+      "type": "uuid",
+      "attnotnull": false,
+      "default_expr": null,
+      "attidentity": "",
+      "attgenerated": "",
+      "acl": null
+    },
+    {
+      "table_name": "shopping_items",
+      "attnum": 5,
+      "attname": "name",
+      "type": "text",
+      "attnotnull": true,
+      "default_expr": null,
+      "attidentity": "",
+      "attgenerated": "",
+      "acl": null
+    },
+    {
+      "table_name": "shopping_items",
+      "attnum": 6,
+      "attname": "amount",
+      "type": "text",
+      "attnotnull": true,
+      "default_expr": "'1 шт'::text",
+      "attidentity": "",
+      "attgenerated": "",
+      "acl": null
+    },
+    {
+      "table_name": "shopping_items",
+      "attnum": 7,
+      "attname": "is_bought",
+      "type": "boolean",
+      "attnotnull": true,
+      "default_expr": "false",
+      "attidentity": "",
+      "attgenerated": "",
+      "acl": null
+    },
+    {
+      "table_name": "shopping_items",
+      "attnum": 8,
+      "attname": "created_at",
+      "type": "timestamp with time zone",
+      "attnotnull": false,
+      "default_expr": "now()",
+      "attidentity": "",
+      "attgenerated": "",
+      "acl": null
+    },
+    {
+      "table_name": "shopping_items",
+      "attnum": 9,
+      "attname": "quantity",
+      "type": "numeric(14,3)",
+      "attnotnull": false,
+      "default_expr": null,
+      "attidentity": "",
+      "attgenerated": "",
+      "acl": null
+    },
+    {
+      "table_name": "shopping_items",
+      "attnum": 10,
+      "attname": "unit",
+      "type": "text",
+      "attnotnull": false,
+      "default_expr": null,
+      "attidentity": "",
+      "attgenerated": "",
+      "acl": null
+    },
+    {
+      "table_name": "shopping_items",
+      "attnum": 11,
+      "attname": "manual_group_id",
+      "type": "uuid",
+      "attnotnull": false,
+      "default_expr": null,
+      "attidentity": "",
+      "attgenerated": "",
+      "acl": null
+    },
+    {
+      "table_name": "shopping_items",
+      "attnum": 12,
+      "attname": "manual_group_name",
+      "type": "text",
+      "attnotnull": false,
+      "default_expr": null,
+      "attidentity": "",
+      "attgenerated": "",
+      "acl": null
+    }
+  ],
+  "constraints": [
+    {
+      "table_name": "profiles",
+      "conname": "profiles_pkey",
+      "definition": "PRIMARY KEY (id)",
+      "convalidated": true
+    },
+    {
+      "table_name": "profiles",
+      "conname": "profiles_telegram_id_key",
+      "definition": "UNIQUE (telegram_id)",
+      "convalidated": true
+    },
+    {
+      "table_name": "events",
+      "conname": "events_pkey",
+      "definition": "PRIMARY KEY (id)",
+      "convalidated": true
+    },
+    {
+      "table_name": "events",
+      "conname": "events_invite_code_key",
+      "definition": "UNIQUE (invite_code)",
+      "convalidated": true
+    },
+    {
+      "table_name": "events",
+      "conname": "events_created_by_fkey",
+      "definition": "FOREIGN KEY (created_by) REFERENCES profiles(telegram_id)",
+      "convalidated": true
+    },
+    {
+      "table_name": "event_participants",
+      "conname": "event_participants_pkey",
+      "definition": "PRIMARY KEY (id)",
+      "convalidated": true
+    },
+    {
+      "table_name": "event_participants",
+      "conname": "event_participants_event_id_fkey",
+      "definition": "FOREIGN KEY (event_id) REFERENCES events(id) ON DELETE CASCADE",
+      "convalidated": true
+    },
+    {
+      "table_name": "event_participants",
+      "conname": "event_participants_telegram_id_fkey",
+      "definition": "FOREIGN KEY (telegram_id) REFERENCES profiles(telegram_id) ON DELETE SET NULL",
+      "convalidated": true
+    },
+    {
+      "table_name": "dishes",
+      "conname": "dishes_pkey",
+      "definition": "PRIMARY KEY (id)",
+      "convalidated": true
+    },
+    {
+      "table_name": "dishes",
+      "conname": "dishes_event_id_fkey",
+      "definition": "FOREIGN KEY (event_id) REFERENCES events(id) ON DELETE CASCADE",
+      "convalidated": true
+    },
+    {
+      "table_name": "dishes",
+      "conname": "dishes_responsible_participant_id_fkey",
+      "definition": "FOREIGN KEY (responsible_participant_id) REFERENCES event_participants(id) ON DELETE SET NULL",
+      "convalidated": true
+    },
+    {
+      "table_name": "shopping_items",
+      "conname": "shopping_items_pkey",
+      "definition": "PRIMARY KEY (id)",
+      "convalidated": true
+    },
+    {
+      "table_name": "shopping_items",
+      "conname": "shopping_items_event_id_fkey",
+      "definition": "FOREIGN KEY (event_id) REFERENCES events(id) ON DELETE CASCADE",
+      "convalidated": true
+    },
+    {
+      "table_name": "shopping_items",
+      "conname": "shopping_items_dish_id_fkey",
+      "definition": "FOREIGN KEY (dish_id) REFERENCES dishes(id) ON DELETE CASCADE",
+      "convalidated": true
+    },
+    {
+      "table_name": "shopping_items",
+      "conname": "shopping_items_responsible_participant_id_fkey",
+      "definition": "FOREIGN KEY (responsible_participant_id) REFERENCES event_participants(id) ON DELETE SET NULL",
+      "convalidated": true
+    },
+    {
+      "table_name": "expenses",
+      "conname": "expenses_pkey",
+      "definition": "PRIMARY KEY (id)",
+      "convalidated": true
+    },
+    {
+      "table_name": "expenses",
+      "conname": "expenses_shopping_item_id_key",
+      "definition": "UNIQUE (shopping_item_id)",
+      "convalidated": true
+    },
+    {
+      "table_name": "expenses",
+      "conname": "expenses_event_id_fkey",
+      "definition": "FOREIGN KEY (event_id) REFERENCES events(id) ON DELETE CASCADE",
+      "convalidated": true
+    },
+    {
+      "table_name": "expenses",
+      "conname": "expenses_shopping_item_id_fkey",
+      "definition": "FOREIGN KEY (shopping_item_id) REFERENCES shopping_items(id) ON DELETE SET NULL",
+      "convalidated": true
+    },
+    {
+      "table_name": "expenses",
+      "conname": "expenses_paid_by_participant_id_fkey",
+      "definition": "FOREIGN KEY (paid_by_participant_id) REFERENCES event_participants(id) ON DELETE CASCADE",
+      "convalidated": true
+    },
+    {
+      "table_name": "expense_splits",
+      "conname": "expense_splits_pkey",
+      "definition": "PRIMARY KEY (expense_id, participant_id)",
+      "convalidated": true
+    },
+    {
+      "table_name": "expense_splits",
+      "conname": "expense_splits_expense_id_fkey",
+      "definition": "FOREIGN KEY (expense_id) REFERENCES expenses(id) ON DELETE CASCADE",
+      "convalidated": true
+    },
+    {
+      "table_name": "expense_splits",
+      "conname": "expense_splits_participant_id_fkey",
+      "definition": "FOREIGN KEY (participant_id) REFERENCES event_participants(id) ON DELETE CASCADE",
+      "convalidated": true
+    },
+    {
+      "table_name": "event_participants",
+      "conname": "event_participants_profile_id_fkey",
+      "definition": "FOREIGN KEY (profile_id) REFERENCES profiles(id) ON DELETE SET NULL",
+      "convalidated": true
+    },
+    {
+      "table_name": "event_participants",
+      "conname": "valid_participant_role",
+      "definition": "CHECK (role = ANY (ARRAY['owner'::text, 'coorganizer'::text, 'member'::text]))",
+      "convalidated": true
+    },
+    {
+      "table_name": "events",
+      "conname": "events_owner_profile_id_fkey",
+      "definition": "FOREIGN KEY (owner_profile_id) REFERENCES profiles(id)",
+      "convalidated": true
+    },
+    {
+      "table_name": "app_sessions",
+      "conname": "app_sessions_pkey",
+      "definition": "PRIMARY KEY (id)",
+      "convalidated": true
+    },
+    {
+      "table_name": "app_sessions",
+      "conname": "app_sessions_token_hash_key",
+      "definition": "UNIQUE (token_hash)",
+      "convalidated": true
+    },
+    {
+      "table_name": "app_sessions",
+      "conname": "app_sessions_profile_id_fkey",
+      "definition": "FOREIGN KEY (profile_id) REFERENCES profiles(id) ON DELETE CASCADE",
+      "convalidated": true
+    },
+    {
+      "table_name": "event_invitations",
+      "conname": "event_invitations_status_check",
+      "definition": "CHECK (status = ANY (ARRAY['pending'::text, 'accepted'::text, 'declined'::text, 'maybe'::text]))",
+      "convalidated": true
+    },
+    {
+      "table_name": "event_invitations",
+      "conname": "event_invitations_pkey",
+      "definition": "PRIMARY KEY (id)",
+      "convalidated": true
+    },
+    {
+      "table_name": "event_invitations",
+      "conname": "event_invitations_event_id_profile_id_key",
+      "definition": "UNIQUE (event_id, profile_id)",
+      "convalidated": true
+    },
+    {
+      "table_name": "event_invitations",
+      "conname": "event_invitations_event_id_fkey",
+      "definition": "FOREIGN KEY (event_id) REFERENCES events(id) ON DELETE CASCADE",
+      "convalidated": true
+    },
+    {
+      "table_name": "event_invitations",
+      "conname": "event_invitations_profile_id_fkey",
+      "definition": "FOREIGN KEY (profile_id) REFERENCES profiles(id) ON DELETE CASCADE",
+      "convalidated": true
+    },
+    {
+      "table_name": "event_participants",
+      "conname": "event_participants_removed_by_profile_id_fkey",
+      "definition": "FOREIGN KEY (removed_by_profile_id) REFERENCES profiles(id) ON DELETE SET NULL",
+      "convalidated": true
+    },
+    {
+      "table_name": "event_participants",
+      "conname": "active_owner_required",
+      "definition": "CHECK (role <> 'owner'::text OR is_active = true)",
+      "convalidated": true
+    },
+    {
+      "table_name": "event_participants",
+      "conname": "inactive_participant_role",
+      "definition": "CHECK (is_active OR role = 'member'::text)",
+      "convalidated": true
+    },
+    {
+      "table_name": "shopping_items",
+      "conname": "shopping_quantity_positive",
+      "definition": "CHECK (quantity IS NULL OR quantity > 0::numeric)",
+      "convalidated": true
+    },
+    {
+      "table_name": "shopping_items",
+      "conname": "shopping_unit_valid",
+      "definition": "CHECK (unit IS NULL OR (unit = ANY (ARRAY['g'::text, 'kg'::text, 'ml'::text, 'l'::text, 'pcs'::text, 'pack'::text, 'tsp'::text, 'tbsp'::text, 'to_taste'::text, 'as_needed'::text])))",
+      "convalidated": true
+    },
+    {
+      "table_name": "shopping_items",
+      "conname": "shopping_quantity_unit_valid",
+      "definition": "CHECK (unit IS NULL AND quantity IS NULL OR (unit = ANY (ARRAY['to_taste'::text, 'as_needed'::text])) AND quantity IS NULL OR (unit = ANY (ARRAY['g'::text, 'kg'::text, 'ml'::text, 'l'::text, 'pcs'::text, 'pack'::text, 'tsp'::text, 'tbsp'::text])) AND quantity IS NOT NULL)",
+      "convalidated": true
+    },
+    {
+      "table_name": "shopping_items",
+      "conname": "shopping_manual_group_valid",
+      "definition": "CHECK (manual_group_id IS NULL AND manual_group_name IS NULL OR manual_group_id IS NOT NULL AND manual_group_name IS NOT NULL)",
+      "convalidated": true
+    },
+    {
+      "table_name": "expenses",
+      "conname": "expenses_author_profile_id_fkey",
+      "definition": "FOREIGN KEY (author_profile_id) REFERENCES profiles(id)",
+      "convalidated": true
+    },
+    {
+      "table_name": "expenses",
+      "conname": "expenses_split_mode_check",
+      "definition": "CHECK (split_mode = ANY (ARRAY['equal'::text, 'manual'::text]))",
+      "convalidated": true
+    },
+    {
+      "table_name": "expenses",
+      "conname": "expense_amount_valid",
+      "definition": "CHECK (amount > 0::numeric AND amount <= 10000000::numeric AND amount = round(amount, 2))",
+      "convalidated": true
+    },
+    {
+      "table_name": "expense_splits",
+      "conname": "expense_splits_share_cents_check",
+      "definition": "CHECK (share_cents >= 0)",
+      "convalidated": true
+    },
+    {
+      "table_name": "expense_items",
+      "conname": "expense_items_pkey",
+      "definition": "PRIMARY KEY (shopping_item_id)",
+      "convalidated": true
+    },
+    {
+      "table_name": "expense_items",
+      "conname": "expense_items_expense_id_fkey",
+      "definition": "FOREIGN KEY (expense_id) REFERENCES expenses(id) ON DELETE CASCADE",
+      "convalidated": true
+    },
+    {
+      "table_name": "expense_items",
+      "conname": "expense_items_shopping_item_id_fkey",
+      "definition": "FOREIGN KEY (shopping_item_id) REFERENCES shopping_items(id) ON DELETE CASCADE",
+      "convalidated": true
+    },
+    {
+      "table_name": "settlements",
+      "conname": "settlements_amount_cents_check",
+      "definition": "CHECK (amount_cents >= 1 AND amount_cents <= 1000000000)",
+      "convalidated": true
+    },
+    {
+      "table_name": "settlements",
+      "conname": "settlements_check",
+      "definition": "CHECK (from_participant_id <> to_participant_id)",
+      "convalidated": true
+    },
+    {
+      "table_name": "settlements",
+      "conname": "settlements_pkey",
+      "definition": "PRIMARY KEY (id)",
+      "convalidated": true
+    },
+    {
+      "table_name": "settlements",
+      "conname": "settlements_event_id_fkey",
+      "definition": "FOREIGN KEY (event_id) REFERENCES events(id) ON DELETE CASCADE",
+      "convalidated": true
+    },
+    {
+      "table_name": "settlements",
+      "conname": "settlements_author_profile_id_fkey",
+      "definition": "FOREIGN KEY (author_profile_id) REFERENCES profiles(id)",
+      "convalidated": true
+    },
+    {
+      "table_name": "settlements",
+      "conname": "settlements_from_participant_id_fkey",
+      "definition": "FOREIGN KEY (from_participant_id) REFERENCES event_participants(id) ON DELETE CASCADE",
+      "convalidated": true
+    },
+    {
+      "table_name": "settlements",
+      "conname": "settlements_to_participant_id_fkey",
+      "definition": "FOREIGN KEY (to_participant_id) REFERENCES event_participants(id) ON DELETE CASCADE",
+      "convalidated": true
+    },
+    {
+      "table_name": "finance_history",
+      "conname": "finance_history_pkey",
+      "definition": "PRIMARY KEY (id)",
+      "convalidated": true
+    },
+    {
+      "table_name": "finance_history",
+      "conname": "finance_history_event_id_fkey",
+      "definition": "FOREIGN KEY (event_id) REFERENCES events(id) ON DELETE CASCADE",
+      "convalidated": true
+    },
+    {
+      "table_name": "finance_history",
+      "conname": "finance_history_actor_profile_id_fkey",
+      "definition": "FOREIGN KEY (actor_profile_id) REFERENCES profiles(id)",
+      "convalidated": true
+    },
+    {
+      "table_name": "finance_requests",
+      "conname": "finance_requests_pkey",
+      "definition": "PRIMARY KEY (event_id, profile_id, request_id)",
+      "convalidated": true
+    },
+    {
+      "table_name": "finance_requests",
+      "conname": "finance_requests_event_id_fkey",
+      "definition": "FOREIGN KEY (event_id) REFERENCES events(id) ON DELETE CASCADE",
+      "convalidated": true
+    },
+    {
+      "table_name": "finance_requests",
+      "conname": "finance_requests_profile_id_fkey",
+      "definition": "FOREIGN KEY (profile_id) REFERENCES profiles(id)",
+      "convalidated": true
+    }
+  ],
+  "indexes": [
+    {
+      "schemaname": "public",
+      "tablename": "event_invitations",
+      "indexname": "event_invitations_pkey",
+      "tablespace": null,
+      "indexdef": "CREATE UNIQUE INDEX event_invitations_pkey ON public.event_invitations USING btree (id)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "event_invitations",
+      "indexname": "event_invitations_event_id_profile_id_key",
+      "tablespace": null,
+      "indexdef": "CREATE UNIQUE INDEX event_invitations_event_id_profile_id_key ON public.event_invitations USING btree (event_id, profile_id)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "event_invitations",
+      "indexname": "event_invitations_event_idx",
+      "tablespace": null,
+      "indexdef": "CREATE INDEX event_invitations_event_idx ON public.event_invitations USING btree (event_id)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "event_invitations",
+      "indexname": "event_invitations_profile_idx",
+      "tablespace": null,
+      "indexdef": "CREATE INDEX event_invitations_profile_idx ON public.event_invitations USING btree (profile_id)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "expense_items",
+      "indexname": "expense_items_pkey",
+      "tablespace": null,
+      "indexdef": "CREATE UNIQUE INDEX expense_items_pkey ON public.expense_items USING btree (shopping_item_id)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "settlements",
+      "indexname": "settlements_pkey",
+      "tablespace": null,
+      "indexdef": "CREATE UNIQUE INDEX settlements_pkey ON public.settlements USING btree (id)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "settlements",
+      "indexname": "settlements_event_id_idx",
+      "tablespace": null,
+      "indexdef": "CREATE INDEX settlements_event_id_idx ON public.settlements USING btree (event_id)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "finance_history",
+      "indexname": "finance_history_pkey",
+      "tablespace": null,
+      "indexdef": "CREATE UNIQUE INDEX finance_history_pkey ON public.finance_history USING btree (id)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "finance_history",
+      "indexname": "finance_history_event_id_record_id_idx",
+      "tablespace": null,
+      "indexdef": "CREATE INDEX finance_history_event_id_record_id_idx ON public.finance_history USING btree (event_id, record_id)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "finance_requests",
+      "indexname": "finance_requests_pkey",
+      "tablespace": null,
+      "indexdef": "CREATE UNIQUE INDEX finance_requests_pkey ON public.finance_requests USING btree (event_id, profile_id, request_id)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "dishes",
+      "indexname": "dishes_pkey",
+      "tablespace": null,
+      "indexdef": "CREATE UNIQUE INDEX dishes_pkey ON public.dishes USING btree (id)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "dishes",
+      "indexname": "idx_dishes_event",
+      "tablespace": null,
+      "indexdef": "CREATE INDEX idx_dishes_event ON public.dishes USING btree (event_id)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "dishes",
+      "indexname": "dishes_event_idx",
+      "tablespace": null,
+      "indexdef": "CREATE INDEX dishes_event_idx ON public.dishes USING btree (event_id)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "shopping_items",
+      "indexname": "shopping_items_pkey",
+      "tablespace": null,
+      "indexdef": "CREATE UNIQUE INDEX shopping_items_pkey ON public.shopping_items USING btree (id)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "shopping_items",
+      "indexname": "idx_shopping_event",
+      "tablespace": null,
+      "indexdef": "CREATE INDEX idx_shopping_event ON public.shopping_items USING btree (event_id)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "shopping_items",
+      "indexname": "shopping_items_event_idx",
+      "tablespace": null,
+      "indexdef": "CREATE INDEX shopping_items_event_idx ON public.shopping_items USING btree (event_id)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "shopping_items",
+      "indexname": "shopping_items_dish_idx",
+      "tablespace": null,
+      "indexdef": "CREATE INDEX shopping_items_dish_idx ON public.shopping_items USING btree (dish_id)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "shopping_items",
+      "indexname": "shopping_items_responsible_idx",
+      "tablespace": null,
+      "indexdef": "CREATE INDEX shopping_items_responsible_idx ON public.shopping_items USING btree (event_id, responsible_participant_id)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "shopping_items",
+      "indexname": "shopping_items_group_idx",
+      "tablespace": null,
+      "indexdef": "CREATE INDEX shopping_items_group_idx ON public.shopping_items USING btree (event_id, manual_group_id)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "expense_splits",
+      "indexname": "expense_splits_pkey",
+      "tablespace": null,
+      "indexdef": "CREATE UNIQUE INDEX expense_splits_pkey ON public.expense_splits USING btree (expense_id, participant_id)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "app_sessions",
+      "indexname": "app_sessions_pkey",
+      "tablespace": null,
+      "indexdef": "CREATE UNIQUE INDEX app_sessions_pkey ON public.app_sessions USING btree (id)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "app_sessions",
+      "indexname": "app_sessions_token_hash_key",
+      "tablespace": null,
+      "indexdef": "CREATE UNIQUE INDEX app_sessions_token_hash_key ON public.app_sessions USING btree (token_hash)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "app_sessions",
+      "indexname": "app_sessions_profile_idx",
+      "tablespace": null,
+      "indexdef": "CREATE INDEX app_sessions_profile_idx ON public.app_sessions USING btree (profile_id)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "profiles",
+      "indexname": "profiles_pkey",
+      "tablespace": null,
+      "indexdef": "CREATE UNIQUE INDEX profiles_pkey ON public.profiles USING btree (id)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "profiles",
+      "indexname": "profiles_telegram_id_key",
+      "tablespace": null,
+      "indexdef": "CREATE UNIQUE INDEX profiles_telegram_id_key ON public.profiles USING btree (telegram_id)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "events",
+      "indexname": "events_pkey",
+      "tablespace": null,
+      "indexdef": "CREATE UNIQUE INDEX events_pkey ON public.events USING btree (id)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "events",
+      "indexname": "events_invite_code_key",
+      "tablespace": null,
+      "indexdef": "CREATE UNIQUE INDEX events_invite_code_key ON public.events USING btree (invite_code)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "event_participants",
+      "indexname": "event_participants_pkey",
+      "tablespace": null,
+      "indexdef": "CREATE UNIQUE INDEX event_participants_pkey ON public.event_participants USING btree (id)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "event_participants",
+      "indexname": "idx_participants_event",
+      "tablespace": null,
+      "indexdef": "CREATE INDEX idx_participants_event ON public.event_participants USING btree (event_id)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "event_participants",
+      "indexname": "idx_participants_tg",
+      "tablespace": null,
+      "indexdef": "CREATE INDEX idx_participants_tg ON public.event_participants USING btree (telegram_id)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "event_participants",
+      "indexname": "unique_event_profile",
+      "tablespace": null,
+      "indexdef": "CREATE UNIQUE INDEX unique_event_profile ON public.event_participants USING btree (event_id, profile_id) WHERE (profile_id IS NOT NULL)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "event_participants",
+      "indexname": "unique_event_owner",
+      "tablespace": null,
+      "indexdef": "CREATE UNIQUE INDEX unique_event_owner ON public.event_participants USING btree (event_id) WHERE (role = 'owner'::text)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "event_participants",
+      "indexname": "event_participants_active_idx",
+      "tablespace": null,
+      "indexdef": "CREATE INDEX event_participants_active_idx ON public.event_participants USING btree (event_id, is_active)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "expenses",
+      "indexname": "expenses_pkey",
+      "tablespace": null,
+      "indexdef": "CREATE UNIQUE INDEX expenses_pkey ON public.expenses USING btree (id)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "expenses",
+      "indexname": "expenses_shopping_item_id_key",
+      "tablespace": null,
+      "indexdef": "CREATE UNIQUE INDEX expenses_shopping_item_id_key ON public.expenses USING btree (shopping_item_id)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "expenses",
+      "indexname": "idx_expenses_event",
+      "tablespace": null,
+      "indexdef": "CREATE INDEX idx_expenses_event ON public.expenses USING btree (event_id)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "expenses",
+      "indexname": "expenses_event_id_idx",
+      "tablespace": null,
+      "indexdef": "CREATE INDEX expenses_event_id_idx ON public.expenses USING btree (event_id)"
+    }
+  ],
+  "triggers": [
+    {
+      "table_name": "event_participants",
+      "tgname": "protect_participant_deletion",
+      "definition": "CREATE TRIGGER protect_participant_deletion BEFORE DELETE ON event_participants FOR EACH ROW EXECUTE FUNCTION protect_hulyai_participant()",
+      "tgenabled": "O"
+    },
+    {
+      "table_name": "event_invitations",
+      "tgname": "protect_removed_participant_rsvp",
+      "definition": "CREATE TRIGGER protect_removed_participant_rsvp BEFORE INSERT OR UPDATE ON event_invitations FOR EACH ROW EXECUTE FUNCTION protect_hulyai_rsvp()",
+      "tgenabled": "O"
+    }
+  ],
+  "policies": [],
+  "functions": [
+    {
+      "proname": "hulyai_normalize_name",
+      "args": "p_name text",
+      "definition": "CREATE OR REPLACE FUNCTION public.hulyai_normalize_name(p_name text)\n RETURNS text\n LANGUAGE sql\n IMMUTABLE STRICT\n SET search_path TO ''\nAS $function$\n    select lower(\n        trim(\n            regexp_replace(\n                p_name,\n                '[[:space:]]+',\n                ' ',\n                'g'\n            )\n        )\n    );\n$function$\n",
+      "acl": "{postgres=X/postgres,service_role=X/postgres}",
+      "owner": "postgres"
+    },
+    {
+      "proname": "create_hulyai_event",
+      "args": "p_profile_id uuid, p_title text, p_event_type text, p_currency text",
+      "definition": "CREATE OR REPLACE FUNCTION public.create_hulyai_event(p_profile_id uuid, p_title text, p_event_type text DEFAULT 'new_year'::text, p_currency text DEFAULT 'PLN'::text)\n RETURNS jsonb\n LANGUAGE plpgsql\n SET search_path TO ''\nAS $function$\ndeclare\n    v_profile public.profiles%rowtype;\n    v_event public.events%rowtype;\n    v_invite_code text;\nbegin\n    -- Validate input\n    if p_title is null\n       or char_length(trim(p_title)) not between 1 and 120 then\n        raise exception 'Invalid event title';\n    end if;\n\n    if p_currency is null\n       or p_currency not in ('PLN', 'UAH') then\n        raise exception 'Invalid currency';\n    end if;\n\n    if p_event_type is null\n       or char_length(trim(p_event_type)) not between 1 and 50 then\n        raise exception 'Invalid event type';\n    end if;\n\n    -- Find the authenticated profile\n    select *\n    into v_profile\n    from public.profiles\n    where id = p_profile_id;\n\n    if not found then\n        raise exception 'Profile not found';\n    end if;\n\n    -- Generate a secure invitation code\n    v_invite_code := replace(\n        gen_random_uuid()::text, '-', ''\n    );\n\n    -- Create the event\n    insert into public.events (\n        title,\n        event_type,\n        currency,\n        invite_code,\n        created_by,\n        owner_profile_id\n    )\n    values (\n        trim(p_title),\n        p_event_type,\n        p_currency,\n        v_invite_code,\n        v_profile.telegram_id,\n        v_profile.id\n    )\n    returning * into v_event;\n\n    -- Automatically assign the owner\n    insert into public.event_participants (\n        event_id,\n        telegram_id,\n        profile_id,\n        display_name,\n        weight,\n        color_id,\n        role\n    )\n    values (\n        v_event.id,\n        v_profile.telegram_id,\n        v_profile.id,\n        v_profile.first_name,\n        1,\n        'mint',\n        'owner'\n    );\n\n    return to_jsonb(v_event);\nend;\n$function$\n",
+      "acl": "{postgres=X/postgres,service_role=X/postgres}",
+      "owner": "postgres"
+    },
+    {
+      "proname": "set_hulyai_shopping_status",
+      "args": "p_profile_id uuid, p_event_id uuid, p_item_ids uuid[], p_is_bought boolean",
+      "definition": "CREATE OR REPLACE FUNCTION public.set_hulyai_shopping_status(p_profile_id uuid, p_event_id uuid, p_item_ids uuid[], p_is_bought boolean)\n RETURNS jsonb\n LANGUAGE plpgsql\n SET search_path TO ''\nAS $function$\nBEGIN\n    PERFORM 1\n    FROM public.events\n    WHERE id = p_event_id\n    FOR UPDATE;\n\n    IF NOT FOUND THEN\n        RAISE EXCEPTION 'Event not found';\n    END IF;\n\n    IF NOT EXISTS (\n        SELECT 1\n        FROM public.event_participants\n        WHERE event_id = p_event_id\n          AND profile_id = p_profile_id\n          AND is_active = true\n    ) THEN\n        RAISE EXCEPTION 'Access denied';\n    END IF;\n\n    IF p_item_ids IS NULL\n       OR cardinality(p_item_ids) = 0\n       OR cardinality(p_item_ids) > 500\n       OR p_is_bought IS NULL THEN\n        RAISE EXCEPTION 'Invalid payload';\n    END IF;\n\n    IF (\n        SELECT count(*)\n        FROM public.shopping_items\n        WHERE event_id = p_event_id\n          AND id = ANY(p_item_ids)\n    ) <> cardinality(p_item_ids) THEN\n        RAISE EXCEPTION 'Invalid shopping items';\n    END IF;\n\n    UPDATE public.shopping_items\n    SET is_bought = p_is_bought\n    WHERE event_id = p_event_id\n      AND id = ANY(p_item_ids);\n\n    RETURN jsonb_build_object(\n        'success', true,\n        'is_bought', p_is_bought,\n        'updated_count', cardinality(p_item_ids)\n    );\nEND;\n$function$\n",
+      "acl": "{postgres=X/postgres,service_role=X/postgres}",
+      "owner": "postgres"
+    },
+    {
+      "proname": "preview_hulyai_invitation",
+      "args": "p_profile_id uuid, p_invite_code text",
+      "definition": "CREATE OR REPLACE FUNCTION public.preview_hulyai_invitation(p_profile_id uuid, p_invite_code text)\n RETURNS jsonb\n LANGUAGE plpgsql\n SET search_path TO ''\nAS $function$\ndeclare\n    v_event public.events%rowtype;\n    v_status text;\n    v_host_name text;\nbegin\n    select *\n    into v_event\n    from public.events\n    where invite_code = p_invite_code\n      and invitations_enabled = true\n    for update;\n\n    if not found then\n        raise exception 'Invitation unavailable';\n    end if;\n\n    insert into public.event_invitations (\n        event_id,\n        profile_id,\n        status\n    )\n    values (\n        v_event.id,\n        p_profile_id,\n        'pending'\n    )\n    on conflict (event_id, profile_id)\n    do nothing;\n\n    select status\n    into v_status\n    from public.event_invitations\n    where event_id = v_event.id\n      and profile_id = p_profile_id;\n\n    select first_name\n    into v_host_name\n    from public.profiles\n    where id = v_event.owner_profile_id;\n\n    return jsonb_build_object(\n        'title', v_event.title,\n        'event_type', v_event.event_type,\n        'date_time', v_event.date_time,\n        'target_iso', v_event.target_iso,\n        'location', v_event.location,\n        'dress_code', v_event.dress_code,\n        'theme', v_event.theme,\n        'invitation_message', v_event.invitation_message,\n        'invitation_template', v_event.invitation_template,\n        'host_name', v_host_name,\n        'status', v_status\n    );\nend;\n$function$\n",
+      "acl": "{postgres=X/postgres,service_role=X/postgres}",
+      "owner": "postgres"
+    },
+    {
+      "proname": "respond_hulyai_invitation",
+      "args": "p_profile_id uuid, p_invite_code text, p_status text",
+      "definition": "CREATE OR REPLACE FUNCTION public.respond_hulyai_invitation(p_profile_id uuid, p_invite_code text, p_status text)\n RETURNS jsonb\n LANGUAGE plpgsql\n SET search_path TO ''\nAS $function$\ndeclare\n    v_event public.events%rowtype;\n    v_result jsonb;\nbegin\n    if p_status is null\n       or p_status not in (\n           'accepted',\n           'declined',\n           'maybe'\n       ) then\n        raise exception 'Invalid RSVP status';\n    end if;\n\n    select *\n    into v_event\n    from public.events\n    where invite_code = p_invite_code\n      and invitations_enabled = true\n    for update;\n\n    if not found then\n        raise exception 'Invitation unavailable';\n    end if;\n\n    -- Existing members cannot leave through RSVP.\n    -- A separate departure workflow will handle this.\n\n    if p_status <> 'accepted'\n       and exists (\n           select 1\n           from public.event_participants\n           where event_id = v_event.id\n             and profile_id = p_profile_id\n       ) then\n        raise exception 'Already an event participant';\n    end if;\n\n    insert into public.event_invitations (\n        event_id,\n        profile_id,\n        status,\n        responded_at,\n        updated_at\n    )\n    values (\n        v_event.id,\n        p_profile_id,\n        p_status,\n        now(),\n        now()\n    )\n    on conflict (event_id, profile_id)\n    do update set\n        status = excluded.status,\n        responded_at = now(),\n        updated_at = now();\n\n    if p_status = 'accepted' then\n        v_result := public.join_hulyai_event(\n            p_profile_id,\n            p_invite_code\n        );\n\n        return jsonb_build_object(\n            'status', p_status,\n            'event', v_result -> 'event',\n            'participant', v_result -> 'participant'\n        );\n    end if;\n\n    return jsonb_build_object(\n        'status', p_status\n    );\nend;\n$function$\n",
+      "acl": "{postgres=X/postgres,service_role=X/postgres}",
+      "owner": "postgres"
+    },
+    {
+      "proname": "join_hulyai_event",
+      "args": "p_profile_id uuid, p_invite_code text",
+      "definition": "CREATE OR REPLACE FUNCTION public.join_hulyai_event(p_profile_id uuid, p_invite_code text)\n RETURNS jsonb\n LANGUAGE plpgsql\n SET search_path TO ''\nAS $function$\ndeclare\n    v_profile public.profiles%rowtype;\n    v_event public.events%rowtype;\n    v_participant public.event_participants%rowtype;\nbegin\n    select *\n    into v_event\n    from public.events\n    where invite_code = p_invite_code\n      and invitations_enabled = true\n    for update;\n\n    if not found then\n        raise exception 'Invitation unavailable';\n    end if;\n\n    if not exists (\n        select 1\n        from public.event_invitations\n        where event_id = v_event.id\n          and profile_id = p_profile_id\n          and status = 'accepted'\n    ) then\n        raise exception 'Invitation must be accepted first';\n    end if;\n\n    select *\n    into v_profile\n    from public.profiles\n    where id = p_profile_id;\n\n    if not found then\n        raise exception 'Profile not found';\n    end if;\n\n    insert into public.event_participants (\n        event_id,\n        profile_id,\n        telegram_id,\n        display_name,\n        weight,\n        color_id,\n        role\n    )\n    values (\n        v_event.id,\n        v_profile.id,\n        v_profile.telegram_id,\n        v_profile.first_name,\n        1,\n        'mint',\n        'member'\n    )\n    on conflict (event_id, profile_id)\n        where profile_id is not null\n    do nothing;\n\n    select *\n    into v_participant\n    from public.event_participants\n    where event_id = v_event.id\n      and profile_id = v_profile.id;\n\n    return jsonb_build_object(\n        'event', to_jsonb(v_event),\n        'participant', to_jsonb(v_participant)\n    );\nend;\n$function$\n",
+      "acl": "{postgres=X/postgres,service_role=X/postgres}",
+      "owner": "postgres"
+    },
+    {
+      "proname": "change_hulyai_role",
+      "args": "p_profile_id uuid, p_event_id uuid, p_participant_id uuid, p_role text",
+      "definition": "CREATE OR REPLACE FUNCTION public.change_hulyai_role(p_profile_id uuid, p_event_id uuid, p_participant_id uuid, p_role text)\n RETURNS jsonb\n LANGUAGE plpgsql\n SET search_path TO ''\nAS $function$\ndeclare\n    v_event public.events%rowtype;\n    v_target public.event_participants%rowtype;\n    v_actor_role text;\nbegin\n    if p_role is null\n       or p_role not in ('member', 'coorganizer') then\n        raise exception 'Invalid role';\n    end if;\n\n    -- Lock event during permission changes\n    select *\n    into v_event\n    from public.events\n    where id = p_event_id\n    for update;\n\n    if not found then\n        raise exception 'Event unavailable';\n    end if;\n\n    -- Check current user's role\n    select role\n    into v_actor_role\n    from public.event_participants\n    where event_id = p_event_id\n      and profile_id = p_profile_id;\n\n    if v_actor_role is null\n       or v_actor_role not in ('owner', 'coorganizer') then\n        raise exception 'Forbidden';\n    end if;\n\n    select *\n    into v_target\n    from public.event_participants\n    where id = p_participant_id\n      and event_id = p_event_id\n    for update;\n\n    if not found then\n        raise exception 'Participant unavailable';\n    end if;\n\n    -- Protect the owner's role\n    if v_target.role = 'owner' then\n        raise exception 'Cannot change owner role';\n    end if;\n\n    -- Offline guests cannot manage events\n    if v_target.profile_id is null\n       and p_role = 'coorganizer' then\n        raise exception 'Participant has no account';\n    end if;\n\n    update public.event_participants\n    set role = p_role\n    where id = p_participant_id\n      and event_id = p_event_id\n    returning * into v_target;\n\n    return to_jsonb(v_target);\nend;\n$function$\n",
+      "acl": "{postgres=X/postgres,service_role=X/postgres}",
+      "owner": "postgres"
+    },
+    {
+      "proname": "transfer_hulyai_ownership",
+      "args": "p_profile_id uuid, p_event_id uuid, p_participant_id uuid",
+      "definition": "CREATE OR REPLACE FUNCTION public.transfer_hulyai_ownership(p_profile_id uuid, p_event_id uuid, p_participant_id uuid)\n RETURNS jsonb\n LANGUAGE plpgsql\n SET search_path TO ''\nAS $function$\ndeclare\n    v_event public.events%rowtype;\n    v_target public.event_participants%rowtype;\nbegin\n    select *\n    into v_event\n    from public.events\n    where id = p_event_id\n    for update;\n\n    if not found then\n        raise exception 'Event unavailable';\n    end if;\n\n    -- Only the owner can transfer ownership\n    if v_event.owner_profile_id\n       is distinct from p_profile_id then\n        raise exception 'Forbidden';\n    end if;\n\n    select *\n    into v_target\n    from public.event_participants\n    where id = p_participant_id\n      and event_id = p_event_id\n    for update;\n\n    if not found then\n        raise exception 'Participant unavailable';\n    end if;\n\n    if v_target.profile_id is null then\n        raise exception 'Participant has no account';\n    end if;\n\n    if v_target.role = 'owner' then\n        raise exception 'Already the owner';\n    end if;\n\n    -- Former owner becomes coorganizer\n    update public.event_participants\n    set role = 'coorganizer'\n    where event_id = p_event_id\n      and profile_id = p_profile_id\n      and role = 'owner';\n\n    if not found then\n        raise exception 'Owner membership unavailable';\n    end if;\n\n    -- Assign new owner\n    update public.event_participants\n    set role = 'owner'\n    where id = p_participant_id\n      and event_id = p_event_id\n    returning * into v_target;\n\n    update public.events\n    set owner_profile_id = v_target.profile_id\n    where id = p_event_id;\n\n    return to_jsonb(v_target);\nend;\n$function$\n",
+      "acl": "{postgres=X/postgres,service_role=X/postgres}",
+      "owner": "postgres"
+    },
+    {
+      "proname": "protect_hulyai_participant",
+      "args": "",
+      "definition": "CREATE OR REPLACE FUNCTION public.protect_hulyai_participant()\n RETURNS trigger\n LANGUAGE plpgsql\n SET search_path TO ''\nAS $function$\nbegin\n    if exists (\n        select 1\n        from public.events\n        where id = old.event_id\n    ) then\n        raise exception 'Use participant deactivation instead';\n    end if;\n\n    return old;\nend;\n$function$\n",
+      "acl": "{postgres=X/postgres}",
+      "owner": "postgres"
+    },
+    {
+      "proname": "protect_hulyai_rsvp",
+      "args": "",
+      "definition": "CREATE OR REPLACE FUNCTION public.protect_hulyai_rsvp()\n RETURNS trigger\n LANGUAGE plpgsql\n SET search_path TO ''\nAS $function$\nbegin\n    if new.status = 'accepted'\n       and exists (\n           select 1\n           from public.event_participants\n           where event_id = new.event_id\n             and profile_id = new.profile_id\n             and is_active = false\n       ) then\n        raise exception 'Participant has been removed';\n    end if;\n\n    return new;\nend;\n$function$\n",
+      "acl": "{postgres=X/postgres}",
+      "owner": "postgres"
+    },
+    {
+      "proname": "add_hulyai_guest",
+      "args": "p_profile_id uuid, p_event_id uuid, p_display_name text, p_weight integer",
+      "definition": "CREATE OR REPLACE FUNCTION public.add_hulyai_guest(p_profile_id uuid, p_event_id uuid, p_display_name text, p_weight integer DEFAULT 1)\n RETURNS jsonb\n LANGUAGE plpgsql\n SET search_path TO ''\nAS $function$\ndeclare\n    v_participant public.event_participants%rowtype;\nbegin\n    perform 1\n    from public.events\n    where id = p_event_id\n    for update;\n\n    if not found then\n        raise exception 'Event unavailable';\n    end if;\n\n    if not exists (\n        select 1\n        from public.event_participants\n        where event_id = p_event_id\n          and profile_id = p_profile_id\n          and is_active = true\n          and role in ('owner', 'coorganizer')\n    ) then\n        raise exception 'Forbidden';\n    end if;\n\n    if p_display_name is null\n       or char_length(trim(p_display_name)) not between 1 and 80 then\n        raise exception 'Invalid display name';\n    end if;\n\n    if p_weight is null\n       or p_weight not between 1 and 20 then\n        raise exception 'Invalid participant weight';\n    end if;\n\n    insert into public.event_participants (\n        event_id,\n        display_name,\n        weight,\n        color_id,\n        role,\n        is_active\n    )\n    values (\n        p_event_id,\n        trim(p_display_name),\n        p_weight,\n        'mint',\n        'member',\n        true\n    )\n    returning * into v_participant;\n\n    return to_jsonb(v_participant);\nend;\n$function$\n",
+      "acl": "{postgres=X/postgres,service_role=X/postgres}",
+      "owner": "postgres"
+    },
+    {
+      "proname": "get_hulyai_shopping",
+      "args": "p_profile_id uuid, p_event_id uuid, p_participant_id uuid",
+      "definition": "CREATE OR REPLACE FUNCTION public.get_hulyai_shopping(p_profile_id uuid, p_event_id uuid, p_participant_id uuid DEFAULT NULL::uuid)\n RETURNS jsonb\n LANGUAGE plpgsql\n SET search_path TO ''\nAS $function$\ndeclare\n    v_result jsonb;\nbegin\n\n    perform 1\n    from public.events\n    where id = p_event_id\n    for share;\n\n    if not found then\n        raise exception 'Event unavailable';\n    end if;\n\n    if not exists (\n        select 1\n        from public.event_participants\n        where event_id = p_event_id\n          and profile_id = p_profile_id\n          and is_active = true\n    ) then\n        raise exception 'Forbidden';\n    end if;\n\n    if p_participant_id is not null\n       and not exists (\n           select 1\n           from public.event_participants\n           where id = p_participant_id\n             and event_id = p_event_id\n       )\n    then\n        raise exception 'Participant unavailable';\n    end if;\n\n    with normalized as (\n        select\n            s.*,\n\n            case\n                when s.manual_group_id is not null\n                then 'manual:' || s.manual_group_id::text\n                else 'auto:' ||\n                    public.hulyai_normalize_name(s.name)\n            end as group_key,\n\n            coalesce(\n                s.manual_group_name,\n                s.name\n            ) as group_name,\n\n            case\n                when s.unit in ('g', 'kg') then 'g'\n                when s.unit in ('ml', 'l') then 'ml'\n                else coalesce(s.unit, 'legacy')\n            end as base_unit,\n\n            case\n                when s.unit in ('kg', 'l')\n                then s.quantity * 1000\n                else s.quantity\n            end as base_quantity\n\n        from public.shopping_items s\n        where s.event_id = p_event_id\n          and (\n              p_participant_id is null\n              or s.responsible_participant_id =\n                 p_participant_id\n          )\n    ),\n\n    grouped as (\n        select\n            group_key,\n            base_unit,\n            min(group_name) as name,\n\n            sum(base_quantity) as total_quantity,\n\n            coalesce(\n                sum(base_quantity)\n                filter (where is_bought),\n                0\n            ) as bought_quantity,\n\n            coalesce(\n                sum(base_quantity)\n                filter (where not is_bought),\n                0\n            ) as remaining_quantity,\n\n            count(*) as item_count,\n\n            count(*) filter (\n                where is_bought\n            ) as bought_count,\n\n            case\n                when bool_and(is_bought)\n                    then 'bought'\n                when bool_or(is_bought)\n                    then 'partial'\n                else 'pending'\n            end as status,\n\n            jsonb_agg(\n                jsonb_build_object(\n                    'id', id,\n                    'name', name,\n                    'quantity', quantity,\n                    'unit', unit,\n                    'amount', amount,\n                    'dish_id', dish_id,\n                    'responsible_participant_id',\n                        responsible_participant_id,\n                    'is_bought', is_bought,\n                    'manual_group_id', manual_group_id\n                )\n                order by created_at, id\n            ) as items\n\n        from normalized\n        group by group_key, base_unit\n    )\n\n    select coalesce(\n        jsonb_agg(\n            to_jsonb(grouped)\n            order by name, base_unit\n        ),\n        '[]'::jsonb\n    )\n    into v_result\n    from grouped;\n\n    return v_result;\n\nend;\n$function$\n",
+      "acl": "{postgres=X/postgres,service_role=X/postgres}",
+      "owner": "postgres"
+    },
+    {
+      "proname": "manage_hulyai_planning",
+      "args": "p_profile_id uuid, p_event_id uuid, p_action text, p_payload jsonb",
+      "definition": "CREATE OR REPLACE FUNCTION public.manage_hulyai_planning(p_profile_id uuid, p_event_id uuid, p_action text, p_payload jsonb DEFAULT '{}'::jsonb)\n RETURNS jsonb\n LANGUAGE plpgsql\n SET search_path TO ''\nAS $function$\ndeclare\n    v_id uuid;\n    v_dish_id uuid;\n    v_responsible_id uuid;\n    v_name text;\n    v_amount text;\n    v_quantity numeric;\n    v_unit text;\n    v_group_id uuid;\n    v_ids uuid[];\n    v_count integer;\n\n    v_dish public.dishes%rowtype;\n    v_item public.shopping_items%rowtype;\n\nbegin\n\n    -- Lock event before checking access\n\n    perform 1\n    from public.events\n    where id = p_event_id\n    for update;\n\n    if not found then\n        raise exception 'Event unavailable';\n    end if;\n\n    if not exists (\n        select 1\n        from public.event_participants\n        where event_id = p_event_id\n          and profile_id = p_profile_id\n          and is_active = true\n    ) then\n        raise exception 'Forbidden';\n    end if;\n\n    if jsonb_typeof(p_payload)\n       is distinct from 'object'\n    then\n        raise exception 'Invalid payload';\n    end if;\n\n\n    -- GET PLANNING\n\n    if p_action = 'get_planning' then\n\n        return jsonb_build_object(\n            'dishes',\n            coalesce(\n                (\n                    select jsonb_agg(\n                        to_jsonb(d)\n                        order by d.created_at, d.id\n                    )\n                    from public.dishes d\n                    where d.event_id = p_event_id\n                ),\n                '[]'::jsonb\n            ),\n            'shopping_items',\n            coalesce(\n                (\n                    select jsonb_agg(\n                        to_jsonb(s)\n                        order by s.created_at, s.id\n                    )\n                    from public.shopping_items s\n                    where s.event_id = p_event_id\n                ),\n                '[]'::jsonb\n            )\n        );\n\n    end if;\n\n\n    -- VALIDATE ACTION\n\n    if p_action is null or p_action not in (\n        'add_dish',\n        'update_dish',\n        'delete_dish',\n        'add_shopping_item',\n        'update_shopping_item',\n        'delete_shopping_item',\n        'group_shopping_items',\n        'ungroup_shopping_items'\n    ) then\n        raise exception 'Unknown planning action';\n    end if;\n\n\n    -- VALIDATE NAME\n\n    if p_action in (\n        'add_dish',\n        'add_shopping_item',\n        'group_shopping_items'\n    ) or p_payload ? 'name'\n    then\n\n        if jsonb_typeof(p_payload->'name')\n           is distinct from 'string'\n        then\n            raise exception 'Invalid name';\n        end if;\n\n        v_name := trim(\n            regexp_replace(\n                p_payload->>'name',\n                '[[:space:]]+',\n                ' ',\n                'g'\n            )\n        );\n\n        if char_length(v_name)\n           not between 1 and 150\n        then\n            raise exception 'Invalid name';\n        end if;\n\n    end if;\n\n\n    -- MANUAL GROUPING / UNGROUPING\n\n    if p_action in (\n        'group_shopping_items',\n        'ungroup_shopping_items'\n    ) then\n\n        if jsonb_typeof(p_payload->'item_ids')\n           is distinct from 'array'\n        then\n            raise exception 'Invalid item list';\n        end if;\n\n        if jsonb_array_length(p_payload->'item_ids')\n           not between 1 and 200\n        then\n            raise exception 'Invalid item list';\n        end if;\n\n        select array_agg(distinct x::uuid)\n        into v_ids\n        from jsonb_array_elements_text(\n            p_payload->'item_ids'\n        ) as t(x);\n\n        if array_position(v_ids, null) is not null then\n            raise exception 'Invalid item list';\n        end if;\n\n        if p_action = 'group_shopping_items'\n           and cardinality(v_ids) < 2\n        then\n            raise exception 'Select at least two items';\n        end if;\n\n        select count(*)\n        into v_count\n        from public.shopping_items\n        where event_id = p_event_id\n          and id = any(v_ids);\n\n        if v_count <> cardinality(v_ids) then\n            raise exception 'Shopping item unavailable';\n        end if;\n\n        if p_action = 'group_shopping_items' then\n\n            v_group_id := gen_random_uuid();\n\n            update public.shopping_items\n            set manual_group_id = v_group_id,\n                manual_group_name = v_name\n            where event_id = p_event_id\n              and id = any(v_ids);\n\n        else\n\n            update public.shopping_items\n            set manual_group_id = null,\n                manual_group_name = null\n            where event_id = p_event_id\n              and id = any(v_ids);\n\n        end if;\n\n        return jsonb_build_object(\n            'group_id', v_group_id,\n            'affected_items', v_count\n        );\n\n    end if;\n\n\n    -- VALIDATE RESOURCE ID\n\n    if p_action in (\n        'update_dish',\n        'delete_dish',\n        'update_shopping_item',\n        'delete_shopping_item'\n    ) then\n\n        v_id := (p_payload->>'id')::uuid;\n\n        if v_id is null then\n            raise exception 'Invalid resource ID';\n        end if;\n\n    end if;\n\n\n    -- VALIDATE RESPONSIBLE PARTICIPANT\n\n    if p_payload ? 'responsible_participant_id'\n    then\n\n        v_responsible_id :=\n            (p_payload->>'responsible_participant_id')::uuid;\n\n        if v_responsible_id is not null\n           and not exists (\n               select 1\n               from public.event_participants\n               where id = v_responsible_id\n                 and event_id = p_event_id\n                 and is_active\n           )\n        then\n            raise exception 'Participant unavailable';\n        end if;\n\n    end if;\n\n\n    -- ADD DISH\n\n    if p_action = 'add_dish' then\n\n        insert into public.dishes (\n            event_id,\n            name,\n            responsible_participant_id\n        )\n        values (\n            p_event_id,\n            v_name,\n            v_responsible_id\n        )\n        returning * into v_dish;\n\n        return to_jsonb(v_dish);\n\n    end if;\n\n\n    -- UPDATE DISH\n\n    if p_action = 'update_dish' then\n\n        update public.dishes\n        set name = coalesce(v_name, name),\n            responsible_participant_id =\n                case\n                    when p_payload ?\n                        'responsible_participant_id'\n                    then v_responsible_id\n                    else responsible_participant_id\n                end\n        where id = v_id\n          and event_id = p_event_id\n        returning * into v_dish;\n\n        if not found then\n            raise exception 'Dish unavailable';\n        end if;\n\n        return to_jsonb(v_dish);\n\n    end if;\n\n\n    -- DELETE DISH\n\n    if p_action = 'delete_dish' then\n\n        if exists (\n            select 1\n            from public.shopping_items s\n            where s.event_id = p_event_id\n              and s.dish_id = v_id\n              and (\n                  s.is_bought\n                  or exists (\n                      select 1\n                      from public.expenses e\n                      where e.shopping_item_id = s.id\n                  )\n              )\n        ) then\n            raise exception 'Dish contains purchased items';\n        end if;\n\n        delete from public.dishes\n        where id = v_id\n          and event_id = p_event_id;\n\n        if not found then\n            raise exception 'Dish unavailable';\n        end if;\n\n        return jsonb_build_object(\n            'id', v_id,\n            'deleted', true\n        );\n\n    end if;\n\n\n    -- LOAD EXISTING SHOPPING ITEM\n\n    if p_action in (\n        'update_shopping_item',\n        'delete_shopping_item'\n    ) then\n\n        select *\n        into v_item\n        from public.shopping_items\n        where id = v_id\n          and event_id = p_event_id\n        for update;\n\n        if not found then\n            raise exception 'Shopping item unavailable';\n        end if;\n\n        if v_item.is_bought\n           or exists (\n               select 1\n               from public.expenses\n               where shopping_item_id = v_item.id\n           )\n        then\n            raise exception 'Shopping item already purchased';\n        end if;\n\n    end if;\n\n\n    -- DELETE SHOPPING ITEM\n\n    if p_action = 'delete_shopping_item' then\n\n        delete from public.shopping_items\n        where id = v_id\n          and event_id = p_event_id;\n\n        return jsonb_build_object(\n            'id', v_id,\n            'deleted', true\n        );\n\n    end if;\n\n\n    -- VALIDATE RELATED DISH\n\n    if p_payload ? 'dish_id' then\n\n        v_dish_id := (p_payload->>'dish_id')::uuid;\n\n    elsif p_action = 'update_shopping_item' then\n\n        v_dish_id := v_item.dish_id;\n\n    end if;\n\n    if v_dish_id is not null then\n\n        select *\n        into v_dish\n        from public.dishes\n        where id = v_dish_id\n          and event_id = p_event_id;\n\n        if not found then\n            raise exception 'Dish unavailable';\n        end if;\n\n    end if;\n\n\n    -- DEFAULT RESPONSIBLE PERSON\n\n    if not (p_payload ? 'responsible_participant_id')\n    then\n\n        if p_action = 'add_shopping_item' then\n\n            v_responsible_id :=\n                v_dish.responsible_participant_id;\n\n            if not exists (\n                select 1\n                from public.event_participants\n                where id = v_responsible_id\n                  and event_id = p_event_id\n                  and is_active\n            ) then\n                v_responsible_id := null;\n            end if;\n\n        else\n\n            v_responsible_id :=\n                v_item.responsible_participant_id;\n\n        end if;\n\n    end if;\n\n\n    -- VALIDATE STRUCTURED QUANTITY\n\n    if p_payload ? 'unit' then\n\n        v_unit := p_payload->>'unit';\n\n    elsif p_action = 'update_shopping_item' then\n\n        v_unit := v_item.unit;\n\n    else\n\n        v_unit := 'pcs';\n\n    end if;\n\n    if v_unit is null or v_unit not in (\n        'g', 'kg', 'ml', 'l',\n        'pcs', 'pack', 'tsp', 'tbsp',\n        'to_taste', 'as_needed'\n    ) then\n        raise exception 'Invalid unit';\n    end if;\n\n    if p_payload ? 'quantity' then\n\n        if jsonb_typeof(p_payload->'quantity')\n           not in ('number', 'null')\n        then\n            raise exception 'Invalid quantity';\n        end if;\n\n        v_quantity :=\n            (p_payload->>'quantity')::numeric;\n\n    elsif p_action = 'update_shopping_item' then\n\n        v_quantity := v_item.quantity;\n\n    else\n\n        v_quantity := 1;\n\n    end if;\n\n    if v_unit in ('to_taste', 'as_needed') then\n\n        v_quantity := null;\n\n    elsif v_quantity is null\n       or v_quantity <= 0\n       or v_quantity > 1000000\n       or v_quantity <> round(v_quantity, 3)\n    then\n\n        raise exception 'Invalid quantity';\n\n    end if;\n\n\n    -- LEGACY DISPLAY AMOUNT\n\n    v_amount := case v_unit\n        when 'to_taste' then 'за смаком'\n        when 'as_needed' then 'за потребою'\n        else v_quantity::text || ' ' ||\n            case v_unit\n                when 'g' then 'г'\n                when 'kg' then 'кг'\n                when 'ml' then 'мл'\n                when 'l' then 'л'\n                when 'pcs' then 'шт.'\n                when 'pack' then 'уп.'\n                when 'tsp' then 'ч. л.'\n                when 'tbsp' then 'ст. л.'\n            end\n    end;\n\n\n    -- ADD SHOPPING ITEM\n\n    if p_action = 'add_shopping_item' then\n\n        insert into public.shopping_items (\n            event_id,\n            dish_id,\n            name,\n            amount,\n            quantity,\n            unit,\n            responsible_participant_id,\n            is_bought\n        )\n        values (\n            p_event_id,\n            v_dish_id,\n            v_name,\n            v_amount,\n            v_quantity,\n            v_unit,\n            v_responsible_id,\n            false\n        )\n        returning * into v_item;\n\n        return to_jsonb(v_item);\n\n    end if;\n\n\n    -- UPDATE SHOPPING ITEM\n\n    if p_action = 'update_shopping_item' then\n\n        update public.shopping_items\n        set name = coalesce(v_name, name),\n            amount = v_amount,\n            quantity = v_quantity,\n            unit = v_unit,\n            dish_id = v_dish_id,\n            responsible_participant_id =\n                v_responsible_id\n        where id = v_id\n          and event_id = p_event_id\n        returning * into v_item;\n\n        return to_jsonb(v_item);\n\n    end if;\n\n    raise exception 'Unknown planning action';\n\nexception\n    when invalid_text_representation\n      or numeric_value_out_of_range\n    then\n        raise exception 'Invalid payload value';\n\nend;\n$function$\n",
+      "acl": "{postgres=X/postgres,service_role=X/postgres}",
+      "owner": "postgres"
+    },
+    {
+      "proname": "manage_hulyai_invitations",
+      "args": "p_profile_id uuid, p_event_id uuid, p_action text, p_payload jsonb",
+      "definition": "CREATE OR REPLACE FUNCTION public.manage_hulyai_invitations(p_profile_id uuid, p_event_id uuid, p_action text, p_payload jsonb DEFAULT '{}'::jsonb)\n RETURNS jsonb\n LANGUAGE plpgsql\n SET search_path TO ''\nAS $function$\ndeclare e public.events%rowtype; a public.event_participants%rowtype; result jsonb;\nbegin\n if jsonb_typeof(p_payload) is distinct from 'object' then raise exception 'Invalid payload'; end if;\n select * into e from public.events where id=p_event_id for update;\n if not found then raise exception 'Event unavailable'; end if;\n select * into a from public.event_participants where event_id=p_event_id and profile_id=p_profile_id and is_active;\n if not found then raise exception 'Forbidden'; end if;\n if p_action='leave_event' then\n  if a.role='owner' then raise exception 'Transfer ownership first'; end if;\n  update public.event_participants set is_active=false,role='member',removed_at=now(),removed_by_profile_id=p_profile_id where id=a.id;\n  update public.event_invitations set status='declined',responded_at=now(),updated_at=now() where event_id=p_event_id and profile_id=p_profile_id;\n  return jsonb_build_object('left',true);\n end if;\n if p_action='get_invitation_link' then\n  return jsonb_build_object('invite_code',case when e.invitations_enabled then e.invite_code else null end,'invitations_enabled',e.invitations_enabled);\n end if;\n if a.role not in ('owner','coorganizer') then raise exception 'Forbidden'; end if;\n if p_action='update_invitation' then\n  if exists(select 1 from jsonb_object_keys(p_payload) k where k not in ('invitation_message','invitation_template','invitations_enabled')) then raise exception 'Invalid payload'; end if;\n  if p_payload ? 'invitation_message' and (jsonb_typeof(p_payload->'invitation_message') not in ('string','null') or length(p_payload->>'invitation_message')>2000) then raise exception 'Invalid payload'; end if;\n  if p_payload ? 'invitation_template' and (jsonb_typeof(p_payload->'invitation_template') is distinct from 'string' or p_payload->>'invitation_template' !~ '^[a-z0-9_-]{1,40}$') then raise exception 'Invalid payload'; end if;\n  if p_payload ? 'invitations_enabled' and jsonb_typeof(p_payload->'invitations_enabled') is distinct from 'boolean' then raise exception 'Invalid payload'; end if;\n  update public.events set invitation_message=case when p_payload ? 'invitation_message' then p_payload->>'invitation_message' else invitation_message end, invitation_template=coalesce(p_payload->>'invitation_template',invitation_template), invitations_enabled=coalesce((p_payload->>'invitations_enabled')::boolean,invitations_enabled) where id=p_event_id returning * into e;\n elsif p_action='rotate_invitation' then\n  update public.events set invite_code=replace(gen_random_uuid()::text,'-','') where id=p_event_id returning * into e;\n elsif p_action <> 'get_invitation_settings' then raise exception 'Unknown invitation action'; end if;\n select jsonb_build_object('pending',count(*) filter(where status='pending'),'accepted',count(*) filter(where status='accepted'),'maybe',count(*) filter(where status='maybe'),'declined',count(*) filter(where status='declined')) into result from public.event_invitations where event_id=p_event_id;\n return jsonb_build_object('invite_code',e.invite_code,'invitation_message',e.invitation_message,'invitation_template',e.invitation_template,'invitations_enabled',e.invitations_enabled,'statistics',result);\nend; $function$\n",
+      "acl": "{postgres=X/postgres,service_role=X/postgres}",
+      "owner": "postgres"
+    },
+    {
+      "proname": "update_hulyai_participant",
+      "args": "p_profile_id uuid, p_event_id uuid, p_participant_id uuid, p_display_name text, p_weight integer",
+      "definition": "CREATE OR REPLACE FUNCTION public.update_hulyai_participant(p_profile_id uuid, p_event_id uuid, p_participant_id uuid, p_display_name text, p_weight integer)\n RETURNS jsonb\n LANGUAGE plpgsql\n SET search_path TO ''\nAS $function$\ndeclare\n    v_participant public.event_participants%rowtype;\nbegin\n    perform 1\n    from public.events\n    where id = p_event_id\n    for update;\n\n    if not found then\n        raise exception 'Event unavailable';\n    end if;\n\n    if not exists (\n        select 1\n        from public.event_participants\n        where event_id = p_event_id\n          and profile_id = p_profile_id\n          and is_active = true\n          and role in ('owner', 'coorganizer')\n    ) then\n        raise exception 'Forbidden';\n    end if;\n\n    if p_display_name is null\n       or char_length(trim(p_display_name)) not between 1 and 80 then\n        raise exception 'Invalid display name';\n    end if;\n\n    if p_weight is null\n       or p_weight not between 1 and 20 then\n        raise exception 'Invalid participant weight';\n    end if;\n\n    update public.event_participants\n    set display_name = trim(p_display_name),\n        weight = p_weight\n    where id = p_participant_id\n      and event_id = p_event_id\n      and is_active = true\n    returning * into v_participant;\n\n    if not found then\n        raise exception 'Participant unavailable';\n    end if;\n\n    return to_jsonb(v_participant);\nend;\n$function$\n",
+      "acl": "{postgres=X/postgres,service_role=X/postgres}",
+      "owner": "postgres"
+    },
+    {
+      "proname": "set_hulyai_participant_active",
+      "args": "p_profile_id uuid, p_event_id uuid, p_participant_id uuid, p_is_active boolean",
+      "definition": "CREATE OR REPLACE FUNCTION public.set_hulyai_participant_active(p_profile_id uuid, p_event_id uuid, p_participant_id uuid, p_is_active boolean)\n RETURNS jsonb\n LANGUAGE plpgsql\n SET search_path TO ''\nAS $function$\ndeclare\n    v_actor_role text;\n    v_target public.event_participants%rowtype;\nbegin\n    if p_is_active is null then\n        raise exception 'Invalid participant status';\n    end if;\n\n    perform 1\n    from public.events\n    where id = p_event_id\n    for update;\n\n    if not found then\n        raise exception 'Event unavailable';\n    end if;\n\n    select role\n    into v_actor_role\n    from public.event_participants\n    where event_id = p_event_id\n      and profile_id = p_profile_id\n      and is_active = true;\n\n    if v_actor_role is null\n       or v_actor_role not in ('owner', 'coorganizer') then\n        raise exception 'Forbidden';\n    end if;\n\n    select *\n    into v_target\n    from public.event_participants\n    where id = p_participant_id\n      and event_id = p_event_id\n    for update;\n\n    if not found then\n        raise exception 'Participant unavailable';\n    end if;\n\n    if v_target.role = 'owner' then\n        raise exception 'Cannot remove owner';\n    end if;\n\n    if v_target.role = 'coorganizer'\n       and v_actor_role <> 'owner' then\n        raise exception 'Only owner can remove coorganizer';\n    end if;\n\n    if v_target.is_active = p_is_active then\n        return to_jsonb(v_target);\n    end if;\n\n    update public.event_participants\n    set is_active = p_is_active,\n        role = 'member',\n        removed_at = case\n            when p_is_active then null\n            else now()\n        end,\n        removed_by_profile_id = case\n            when p_is_active then null\n            else p_profile_id\n        end\n    where id = p_participant_id\n      and event_id = p_event_id\n    returning * into v_target;\n\n    return to_jsonb(v_target);\nend;\n$function$\n",
+      "acl": "{postgres=X/postgres,service_role=X/postgres}",
+      "owner": "postgres"
+    },
+    {
+      "proname": "hulyai_expense_snapshot",
+      "args": "p_id uuid",
+      "definition": "CREATE OR REPLACE FUNCTION public.hulyai_expense_snapshot(p_id uuid)\n RETURNS jsonb\n LANGUAGE sql\n STABLE\n SET search_path TO ''\nAS $function$\n select to_jsonb(e)||jsonb_build_object('splits',coalesce((select jsonb_agg(to_jsonb(s) order by s.participant_id) from public.expense_splits s where s.expense_id=e.id),'[]'::jsonb),'item_ids',coalesce((select jsonb_agg(i.shopping_item_id order by i.shopping_item_id) from public.expense_items i where i.expense_id=e.id),'[]'::jsonb)) from public.expenses e where e.id=p_id;\n$function$\n",
+      "acl": "{postgres=X/postgres,service_role=X/postgres}",
+      "owner": "postgres"
+    },
+    {
+      "proname": "manage_hulyai_finance",
+      "args": "p_profile_id uuid, p_event_id uuid, p_action text, p_payload jsonb",
+      "definition": "CREATE OR REPLACE FUNCTION public.manage_hulyai_finance(p_profile_id uuid, p_event_id uuid, p_action text, p_payload jsonb DEFAULT '{}'::jsonb)\n RETURNS jsonb\n LANGUAGE plpgsql\n SET search_path TO ''\nAS $function$\ndeclare\n actor public.event_participants%rowtype; old_exp public.expenses%rowtype; old_transfer public.settlements%rowtype; req public.finance_requests%rowtype;\n rid uuid; v_request_id uuid; payer uuid; recipient uuid; ids uuid[]; items uuid[]; n integer; cents bigint; mode text; v_title text; note text; day date; before_data jsonb; after_data jsonb; v_result jsonb; entry jsonb; total bigint; part uuid; share bigint; idx integer; admin boolean;\nbegin\n perform 1 from public.events where id=p_event_id for update;\n if not found then raise exception 'Event unavailable'; end if;\n select * into actor from public.event_participants where event_id=p_event_id and profile_id=p_profile_id and is_active;\n if not found then raise exception 'Forbidden'; end if;\n admin:=actor.role in ('owner','coorganizer');\n if jsonb_typeof(p_payload) is distinct from 'object' then raise exception 'Invalid payload'; end if;\n if p_action='get_finance' then\n return jsonb_build_object('expenses',coalesce((select jsonb_agg(public.hulyai_expense_snapshot(e.id) order by e.created_at desc) from public.expenses e where e.event_id=p_event_id),'[]'::jsonb), 'settlements',coalesce((select jsonb_agg(to_jsonb(s) order by s.created_at desc) from public.settlements s where s.event_id=p_event_id),'[]'::jsonb), 'total_cents',coalesce((select sum((amount*100)::bigint) from public.expenses where event_id=p_event_id and voided_at is null),0), 'balances',coalesce((select jsonb_agg(jsonb_build_object('participant_id',p.id,'display_name',p.display_name,'is_active',p.is_active,'paid_cents',b.paid,'share_cents',b.owed,'sent_cents',b.sent,'received_cents',b.received,'balance_cents',b.paid-b.owed+b.sent-b.received) order by p.id) from public.event_participants p cross join lateral (select coalesce((select sum((e.amount*100)::bigint) from public.expenses e where e.event_id=p_event_id and e.voided_at is null and e.paid_by_participant_id=p.id),0) paid,coalesce((select sum(s.share_cents) from public.expense_splits s join public.expenses e on e.id=s.expense_id where e.event_id=p_event_id and e.voided_at is null and s.participant_id=p.id),0) owed,coalesce((select sum(t.amount_cents) from public.settlements t where t.event_id=p_event_id and t.voided_at is null and t.from_participant_id=p.id),0) sent,coalesce((select sum(t.amount_cents) from public.settlements t where t.event_id=p_event_id and t.voided_at is null and t.to_participant_id=p.id),0) received) b where p.event_id=p_event_id),'[]'::jsonb));\n end if;\n if p_action='get_finance_history' then\n return coalesce((select jsonb_agg(to_jsonb(h) order by h.id desc) from public.finance_history h where h.event_id=p_event_id and h.record_id=(p_payload->>'id')::uuid),'[]'::jsonb);\n end if;\n if p_action not in ('add_expense','update_expense','void_expense','add_settlement','void_settlement') then raise exception 'Unknown finance action'; end if;\n v_request_id:=(p_payload->>'request_id')::uuid;\n if v_request_id is null then raise exception 'Invalid request ID'; end if;\n select * into req from public.finance_requests r where r.event_id=p_event_id and r.profile_id=p_profile_id and r.request_id=v_request_id;\n if found then\n if req.action<>p_action or req.payload<>p_payload then raise exception 'Request ID already used'; end if;\n return req.result; end if;\n if p_action in ('update_expense','void_expense') then\n rid:=(p_payload->>'id')::uuid;\n select * into old_exp from public.expenses where id=rid and event_id=p_event_id and voided_at is null;\n if not found then raise exception 'Record unavailable'; end if;\n if not admin and old_exp.author_profile_id is distinct from p_profile_id and old_exp.paid_by_participant_id<>actor.id then raise exception 'Forbidden'; end if;\n if (p_payload->>'revision')::integer is distinct from old_exp.revision then raise exception 'Record changed'; end if;\n before_data:=public.hulyai_expense_snapshot(rid);\n end if;\n if p_action in ('add_expense','update_expense') then\n v_title:=btrim(p_payload->>'title'); note:=p_payload->>'comment'; day:=coalesce((p_payload->>'expense_date')::date,current_date); mode:=coalesce(p_payload->>'split_mode','equal');\n if v_title is null or length(v_title) not between 1 and 150 or length(note)>1000 or mode not in ('equal','manual') then raise exception 'Invalid expense'; end if;\n if jsonb_typeof(p_payload->'amount_cents') is distinct from 'number' or (p_payload->>'amount_cents') !~ '^[0-9]+$' then raise exception 'Invalid amount'; end if;\n cents:=(p_payload->>'amount_cents')::bigint;\n if cents not between 1 and 1000000000 then raise exception 'Invalid amount'; end if;\n payer:=(p_payload->>'paid_by_participant_id')::uuid;\n if not exists(select 1 from public.event_participants where id=payer and event_id=p_event_id and (is_active or p_action='update_expense')) then raise exception 'Participant unavailable'; end if;\n if p_payload ? 'participant_ids' then\n if jsonb_typeof(p_payload->'participant_ids') is distinct from 'array' then raise exception 'Invalid participants'; end if;\n select array_agg(v::uuid order by v::uuid) into ids from jsonb_array_elements_text(p_payload->'participant_ids') v;\n elsif p_action='add_expense' then select array_agg(id order by id) into ids from public.event_participants where event_id=p_event_id and is_active;\n else raise exception 'Invalid participants'; end if;\n n:=coalesce(cardinality(ids),0);\n if n not between 1 and 500 or (select count(*) from public.event_participants where id=any(ids) and event_id=p_event_id and (is_active or p_action='update_expense'))<>n then raise exception 'Invalid participants'; end if;\n if jsonb_typeof(coalesce(p_payload->'item_ids','[]'::jsonb)) is distinct from 'array' then raise exception 'Invalid items'; end if;\n select coalesce(array_agg(v::uuid),array[]::uuid[]) into items from jsonb_array_elements_text(coalesce(p_payload->'item_ids','[]'::jsonb)) v;\n if cardinality(items)>500 or (select count(*) from public.shopping_items s where s.id=any(items) and s.event_id=p_event_id and (not s.is_bought or exists(select 1 from public.expense_items i where i.shopping_item_id=s.id and i.expense_id=rid)))<>cardinality(items) then raise exception 'Invalid or purchased items'; end if;\n if mode='manual' then\n if jsonb_typeof(p_payload->'shares') is distinct from 'object' or (select count(*) from jsonb_object_keys(p_payload->'shares'))<>n then raise exception 'Invalid shares'; end if;\n total:=0;\n foreach part in array ids loop\n entry:=p_payload->'shares'->(part::text);\n if jsonb_typeof(entry) is distinct from 'number' or entry::text !~ '^[0-9]+$' then raise exception 'Invalid shares'; end if;\n share:=entry::text::bigint; if share>cents then raise exception 'Invalid shares'; end if; total:=total+share;\n end loop;\n if total<>cents then raise exception 'Shares do not match amount'; end if;\n end if;\n if p_action='add_expense' then\n insert into public.expenses(event_id,title,amount,paid_by_participant_id,author_profile_id,expense_date,comment,split_mode) values(p_event_id,v_title,cents::numeric/100,payer,p_profile_id,day,note,mode) returning id into rid;\n else\n update public.expenses e set title=v_title,amount=cents::numeric/100,paid_by_participant_id=payer,expense_date=day,comment=note,split_mode=mode,revision=e.revision+1 where e.id=rid;\n update public.shopping_items set is_bought=false where id in(select shopping_item_id from public.expense_items where expense_id=rid);\n delete from public.expense_items where expense_id=rid;\n delete from public.expense_splits where expense_id=rid;\n end if;\n idx:=0;\n foreach part in array ids loop\n share:=case when mode='equal' then cents/n+case when idx<cents%n then 1 else 0 end else (p_payload->'shares'->>part::text)::bigint end;\n insert into public.expense_splits(expense_id,participant_id,share_cents) values(rid,part,share); idx:=idx+1;\n end loop;\n insert into public.expense_items(expense_id,shopping_item_id) select rid,unnest(items);\n update public.shopping_items set is_bought=true where id=any(items);\n after_data:=public.hulyai_expense_snapshot(rid);\n elsif p_action='void_expense' then\n update public.shopping_items set is_bought=false where id in(select shopping_item_id from public.expense_items where expense_id=rid);\n delete from public.expense_items where expense_id=rid;\n update public.expenses set voided_at=now(),revision=revision+1 where id=rid;\n after_data:=public.hulyai_expense_snapshot(rid);\n elsif p_action='add_settlement' then\n payer:=(p_payload->>'from_participant_id')::uuid; recipient:=(p_payload->>'to_participant_id')::uuid;\n if jsonb_typeof(p_payload->'amount_cents') is distinct from 'number' or (p_payload->>'amount_cents') !~ '^[0-9]+$' then raise exception 'Invalid amount'; end if;\n cents:=(p_payload->>'amount_cents')::bigint;\n if cents not between 1 and 1000000000 then raise exception 'Invalid amount'; end if;\n if payer is null or recipient is null or payer=recipient or (select count(*) from public.event_participants where event_id=p_event_id and id in(payer,recipient))<>2 then raise exception 'Participant unavailable'; end if;\n insert into public.settlements(event_id,author_profile_id,from_participant_id,to_participant_id,amount_cents) values(p_event_id,p_profile_id,payer,recipient,cents) returning id,to_jsonb(settlements) into rid,after_data;\n else\n rid:=(p_payload->>'id')::uuid;\n select * into old_transfer from public.settlements where id=rid and event_id=p_event_id and voided_at is null;\n if not found then raise exception 'Record unavailable'; end if;\n if not admin and old_transfer.author_profile_id<>p_profile_id and old_transfer.from_participant_id<>actor.id then raise exception 'Forbidden'; end if;\n before_data:=to_jsonb(old_transfer);\n update public.settlements s set voided_at=now() where id=rid returning to_jsonb(s) into after_data;\n end if;\n insert into public.finance_history(event_id,record_id,actor_profile_id,action,before_data,after_data) values(p_event_id,rid,p_profile_id,p_action,before_data,after_data);\n v_result:=after_data;\n insert into public.finance_requests(event_id,profile_id,request_id,action,payload,result) values(p_event_id,p_profile_id,v_request_id,p_action,p_payload,v_result);\n return v_result;\nexception when invalid_text_representation or numeric_value_out_of_range or invalid_datetime_format or datetime_field_overflow then raise exception 'Invalid payload value';\nend $function$\n",
+      "acl": "{postgres=X/postgres,service_role=X/postgres}",
+      "owner": "postgres"
+    }
+  ],
+  "schema_acl": [
+    {
+      "nspname": "public",
+      "acl": "{pg_database_owner=UC/pg_database_owner,=U/pg_database_owner,postgres=U/pg_database_owner,anon=U/pg_database_owner,authenticated=U/pg_database_owner,service_role=U/pg_database_owner}"
+    }
+  ],
+  "default_acl": [
+    {
+      "role": "supabase_admin",
+      "nspname": "public",
+      "defaclobjtype": "S",
+      "acl": "{postgres=rwU/supabase_admin,anon=rwU/supabase_admin,authenticated=rwU/supabase_admin,service_role=rwU/supabase_admin}"
+    },
+    {
+      "role": "supabase_admin",
+      "nspname": "public",
+      "defaclobjtype": "r",
+      "acl": "{postgres=arwdDxtm/supabase_admin,anon=arwdDxtm/supabase_admin,authenticated=arwdDxtm/supabase_admin,service_role=arwdDxtm/supabase_admin}"
+    },
+    {
+      "role": "supabase_admin",
+      "nspname": "public",
+      "defaclobjtype": "f",
+      "acl": "{postgres=X/supabase_admin,anon=X/supabase_admin,authenticated=X/supabase_admin,service_role=X/supabase_admin}"
+    },
+    {
+      "role": "postgres",
+      "nspname": "public",
+      "defaclobjtype": "r",
+      "acl": "{postgres=arwdDxtm/postgres,anon=Dxtm/postgres,authenticated=Dxtm/postgres,service_role=Dxtm/postgres}"
+    },
+    {
+      "role": "postgres",
+      "nspname": "public",
+      "defaclobjtype": "S",
+      "acl": "{postgres=rwU/postgres}"
+    },
+    {
+      "role": "postgres",
+      "nspname": "public",
+      "defaclobjtype": "f",
+      "acl": "{postgres=X/postgres}"
+    }
+  ],
+  "other_objects": [
+    {
+      "relname": "finance_history_id_seq",
+      "relkind": "S",
+      "definition": null,
+      "acl": "{postgres=rwU/postgres,service_role=rU/postgres}"
+    }
+  ],
+  "extensions": [
+    {
+      "extname": "plpgsql",
+      "extversion": "1.0",
+      "nspname": "pg_catalog"
+    },
+    {
+      "extname": "pg_stat_statements",
+      "extversion": "1.11",
+      "nspname": "extensions"
+    },
+    {
+      "extname": "uuid-ossp",
+      "extversion": "1.1",
+      "nspname": "extensions"
+    },
+    {
+      "extname": "pgcrypto",
+      "extversion": "1.3",
+      "nspname": "extensions"
+    },
+    {
+      "extname": "supabase_vault",
+      "extversion": "0.3.2",
+      "nspname": "vault"
+    }
+  ]
+}
