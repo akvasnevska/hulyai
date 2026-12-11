@@ -39,3 +39,6 @@ Frontend balances from get_finance, integer-cent suggested transfers, UX-001 lay
 
 ## 012.5.2.1 — candidate
 Owner live test blocked: expense save action hidden behind bottom navigation. Portal to document.body, viewport-constrained flex modal, independently scrolling fields and fixed save action within modal. No financial logic or backend changes. Syntax and live keyboard/layout verification pending; TEST_012_05_2 paused.
+
+## 012.5.2.2 — candidate
+Owner TEST_012_05_2_1: 7/8 PASS; FAIL scrolling long form on phone. Save/create/edit work. Move scrolling from fieldset to dedicated flex-1 min-h-0 div with touch pan-y and iOS momentum scrolling; keep save outside. Root cause hypothesis, JSX parser and live verification pending. No backend changes. Main balance test remains paused.
