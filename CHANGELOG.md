@@ -45,3 +45,6 @@ Owner TEST_012_05_2_1: 7/8 PASS; FAIL scrolling long form on phone. Save/create/
 
 ## 012.5.2.3 — рішення, не реліз
 D25 погоджено власницею: динамічний all, selected equal галочками, manual, legacy fixed. TEST_012_05_2 призупинено; void bug відкритий. Без змін production.
+
+## 012.5.2.3 — draft candidate
+SQL 014 and frontend committed. D25 simplified: no automatic action on exit; existing split members retained on expansion. 2000 arithmetic model cases passed; SQL/JSX runtime and isolated database tests pending. No production changes. Do not merge before verification. Reconcile PR #6 acceptance documentation.
