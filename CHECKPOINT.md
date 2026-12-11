@@ -37,3 +37,6 @@ Inactive participants on add_expense, settlement actual date and void rights, le
 - SQL reconstruction candidate: `supabase/snapshots/2026-12-11-public-schema.reconstruction.sql`. Не запускати на production; restore не тестовано, platform default ACL та повні параметри sequence не відтворено.
 - Оригінальні SQL 010/011 та TEST 010/011 зібрано в локальний ZIP; решта історичних міграцій відсутні, не вигадувати.
 - Наступний інженерський чат: перевірити актуальний main та deployed API, виконати TEST_012_05_1; після pass перейти до 012.5.2.
+
+## Приймання 012.5.1 — 2026-12-11 (актуальна точка)
+Sprint 000 завершено. Main index.html blob `6a3ab2c0342a3effc74bc79b4707a2f8426141fd` звірено; deployed API v12/Auth v3 ACTIVE. Власниця підтвердила TEST_012_05_1: 23/23 PASS, 0 FAIL. Наступний етап 012.5.2: balances + UX-001/002/003; UX-004 на 012.7. Див. D24. Немає змін HTML/SQL/API. Multiuser/security та невирішені фінансові політики залишаються відкритими.

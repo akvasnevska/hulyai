@@ -30,3 +30,6 @@
 | Sprint 000 | documentation only, development paused |
 
 Не вважати candidate релізом. Немає нових SQL/API/HTML змін у Sprint 000.
+
+## 2026-12-11 — приймання 012.5.1
+Live Telegram: TEST_012_05_1 23/23 PASS за підтвердженням власниці. Sprint 000 завершено. Погоджено UX-001/002/003 у 012.5.2 та UX-004 у 012.7. Документація, без змін функціоналу.
