@@ -372,6 +372,61 @@ function amountText(item) {
   return item.quantity == null ? item.amount : formatNumber(item.quantity) + ' ' + t(UNITS[item.unit]);
 }
 
+// Часті слова вечірки, які люди вводять самі: точніше й швидше за MyMemory. Ключі малими літерами, апостроф '.
+const COMMON = {
+  'їжа': 'food', 'напої': 'drinks', 'алкоголь': 'alcohol', 'закуски': 'snacks', 'закуска': 'starter', 'десерт': 'dessert', 'десерти': 'desserts',
+  'солодощі': 'sweets', 'салат': 'salad', 'салати': 'salads', 'гаряче': 'hot dishes', 'гарнір': 'side dish', 'сніданок': 'breakfast', 'обід': 'lunch',
+  'вечеря': 'dinner', 'продукти': 'groceries', 'нарізка': 'cold cuts and cheese', "м'ясна нарізка": 'cold cuts', 'сирна тарілка': 'cheese board',
+  'вода': 'water', 'газована вода': 'sparkling water', 'мінералка': 'mineral water', 'сік': 'juice', 'соки': 'juices', 'кола': 'cola',
+  'лимонад': 'lemonade', 'чай': 'tea', 'кава': 'coffee', 'молоко': 'milk', 'лід': 'ice', 'узвар': 'dried fruit punch', 'компот': 'fruit punch',
+  'вино': 'wine', 'біле вино': 'white wine', 'червоне вино': 'red wine', 'глінтвейн': 'mulled wine', 'ігристе': 'sparkling wine',
+  'шампанське': 'champagne', 'пиво': 'beer', 'сидр': 'cider', 'горілка': 'vodka', 'коньяк': 'cognac', 'віскі': 'whisky', 'джин': 'gin', 'ром': 'rum',
+  'тонік': 'tonic water', 'хліб': 'bread', 'багет': 'baguette', 'батон': 'white loaf', 'лаваш': 'lavash flatbread', 'булочки': 'buns',
+  'масло': 'butter', 'олія': 'oil', 'оливкова олія': 'olive oil', 'сир': 'cheese', 'твердий сир': 'hard cheese', 'творог': 'cottage cheese',
+  'творожний сир': 'cream cheese', 'крем-сир': 'cream cheese', 'сметана': 'sour cream', 'вершки': 'cream', 'йогурт': 'yoghurt', 'яйця': 'eggs',
+  'майонез': 'mayonnaise', 'кетчуп': 'ketchup', 'гірчиця': 'mustard', 'хрін': 'horseradish', 'соус': 'sauce', 'соуси': 'sauces',
+  'соєвий соус': 'soy sauce', "м'ясо": 'meat', 'курка': 'chicken', 'куряче філе': 'chicken breast', 'крильця': 'chicken wings', 'свинина': 'pork',
+  'яловичина': 'beef', 'індичка': 'turkey', 'качка': 'duck', 'фарш': 'mince', 'ковбаса': 'sausage', 'ковбаски': 'sausages', 'сосиски': 'frankfurters',
+  'шинка': 'ham', 'бекон': 'bacon', 'сало': 'salo (cured pork fat)', 'риба': 'fish', 'червона риба': 'salmon', 'лосось': 'salmon', 'тунець': 'tuna',
+  'оселедець': 'herring', 'ікра': 'caviar', 'червона ікра': 'red caviar', 'креветки': 'prawns', 'морепродукти': 'seafood', 'овочі': 'vegetables',
+  'картопля': 'potatoes', 'картопля фрі': 'chips', 'пюре': 'mashed potatoes', 'морква': 'carrots', 'цибуля': 'onions', 'часник': 'garlic',
+  'буряк': 'beetroot', 'капуста': 'cabbage', 'огірки': 'cucumbers', 'огірок': 'cucumber', 'мариновані огірки': 'pickled gherkins',
+  'солоні огірки': 'pickled gherkins', 'помідори': 'tomatoes', 'помідор': 'tomato', 'перець': 'pepper', 'баклажани': 'aubergines',
+  'кукурудза': 'sweetcorn', 'горошок': 'peas', 'квасоля': 'beans', 'гриби': 'mushrooms', 'печериці': 'button mushrooms', 'оливки': 'olives',
+  'маслини': 'black olives', 'авокадо': 'avocado', 'зелень': 'fresh herbs', 'кріп': 'dill', 'петрушка': 'parsley', 'салатне листя': 'salad leaves',
+  'фрукти': 'fruit', 'ягоди': 'berries', 'мандарини': 'tangerines', 'апельсини': 'oranges', 'лимон': 'lemon', 'лимони': 'lemons', 'лайм': 'lime',
+  'яблука': 'apples', 'банани': 'bananas', 'виноград': 'grapes', 'ананас': 'pineapple', 'гранат': 'pomegranate', 'полуниця': 'strawberries',
+  'горіхи': 'nuts', 'сухофрукти': 'dried fruit', 'сіль': 'salt', 'цукор': 'sugar', 'спеції': 'spices', 'борошно': 'flour', 'рис': 'rice',
+  'гречка': 'buckwheat', 'макарони': 'pasta', 'мед': 'honey', 'варення': 'jam', 'чіпси': 'crisps', 'сухарики': 'croutons', 'попкорн': 'popcorn',
+  'печиво': 'biscuits', 'шоколад': 'chocolate', 'цукерки': 'sweets', 'торт': 'cake', 'морозиво': 'ice cream', 'мармелад': 'jelly sweets',
+  "олів'є": 'Olivier salad', 'шуба': 'layered herring and beetroot salad', 'оселедець під шубою': 'layered herring and beetroot salad',
+  'вінегрет': 'beetroot and vegetable salad', 'цезар': 'Caesar salad', 'грецький салат': 'Greek salad', 'холодець': 'meat in aspic',
+  'борщ': 'borscht', 'вареники': 'varenyky (dumplings)', 'пельмені': 'meat dumplings', 'голубці': 'stuffed cabbage rolls',
+  'деруни': 'potato pancakes', 'млинці': 'pancakes', 'плов': 'pilaf', 'шашлик': 'grilled meat skewers', 'котлети': 'meat patties', 'піца': 'pizza',
+  'суші': 'sushi', 'роли': 'sushi rolls', 'бургери': 'burgers', 'бутерброди': 'open sandwiches', 'брускети': 'bruschetta', 'канапе': 'canapés',
+  'тірамісу': 'tiramisu', 'чизкейк': 'cheesecake', 'кутя': 'kutia (sweet wheat pudding)', 'посуд': 'tableware',
+  'одноразовий посуд': 'disposable tableware', 'тарілки': 'plates', 'стакани': 'cups', 'склянки': 'glasses', 'келихи': 'wine glasses',
+  'виделки': 'forks', 'ложки': 'spoons', 'ножі': 'knives', 'серветки': 'napkins', 'трубочки': 'straws', 'скатертина': 'tablecloth',
+  'штопор': 'corkscrew', 'фольга': 'foil', 'пакети': 'bags', 'пакети для сміття': 'bin bags', 'паперові рушники': 'paper towels',
+  'туалетний папір': 'toilet paper', 'вугілля': 'charcoal', 'сірники': 'matches', 'декор': 'decorations', 'прикраси': 'decorations',
+  'кульки': 'balloons', 'свічки': 'candles', 'гірлянда': 'fairy lights', 'ялинка': 'Christmas tree', 'квіти': 'flowers', 'хлопавки': 'party poppers',
+  'бенгальські вогні': 'sparklers', 'феєрверк': 'fireworks', 'подарунок': 'gift', 'подарунки': 'gifts', 'листівка': 'card', 'музика': 'music',
+  'плейлист': 'playlist', 'колонка': 'speaker', 'ігри': 'games', 'настільні ігри': 'board games', 'караоке': 'karaoke', 'таксі': 'taxi',
+  'доставка': 'delivery', 'оренда': 'rent', 'оренда житла': 'accommodation', 'бензин': 'petrol', 'паркування': 'parking', 'квитки': 'tickets',
+  'прибирання': 'cleaning', 'інше': 'other', 'різне': 'miscellaneous', 'вдома': 'at home', 'у мене вдома': 'at my place', 'дача': 'country house',
+  'ресторан': 'restaurant', 'кафе': 'café', 'бар': 'bar',
+  'щось нарядне': 'something dressy', 'по домашнєму, але й по-багатому': 'homely, but with a touch of luxury', 'у іри': "at Ira's",
+  'додавайте свою музичку': 'add your own music', 'хліб на бутери (багети)': 'bread for sandwiches (baguettes)',
+};
+
+function commonWord(text) {
+  const [, word, emoji] = text.trim().match(/^([\s\S]*?)((?:\s*[\p{Extended_Pictographic}\uFE0F\u200D])*)$/u);
+  const key = word.toLowerCase().replace(/[’ʼ`]/g, "'").replace(/\s+/g, ' ');
+  if (!Object.hasOwn(COMMON, key)) return null;
+  const english = COMMON[key];
+  return (word[0] === word[0].toLowerCase() ? english : english[0].toUpperCase() + english.slice(1)) + emoji;
+}
+
 // Текст, введений людьми, у EN перекладає безкоштовний сервіс MyMemory просто з телефона.
 // У базі та полях редагування лишається оригінал.
 const TRANSLATIONS_KEY = 'hulyai_translations';
@@ -383,6 +438,8 @@ let onTranslated = () => {};
 
 function userText(text) {
   if (lang !== 'en' || typeof text !== 'string' || !/[\u0400-\u04FF]/.test(text)) return text;
+  const common = commonWord(text);
+  if (common) return common;
   if (typeof EN[text] === 'string') return EN[text];
   if (translations.has(text)) return translations.get(text);
   // Кожен текст запитуємо раз за сеанс: якщо переклад недоступний, показуємо оригінал.
