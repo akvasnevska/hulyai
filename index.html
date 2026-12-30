@@ -372,17 +372,123 @@ function amountText(item) {
   return item.quantity == null ? item.amount : formatNumber(item.quantity) + ' ' + t(UNITS[item.unit]);
 }
 
-// date_time — вільний текст. Перекладаємо лише автоматично сформовану дату, не введену вручну.
-function eventDateText(event) {
-  const { date_time: text, target_iso: iso } = event;
-  return text && iso && LANGS.some(l => formatEventDate(iso, l.id) === text) ? formatEventDate(iso) : text;
+// Часті слова вечірки, які люди вводять самі: точніше й швидше за MyMemory. Ключі малими літерами, апостроф '.
+const COMMON = {
+  'їжа': 'food', 'напої': 'drinks', 'алкоголь': 'alcohol', 'закуски': 'snacks', 'закуска': 'starter', 'десерт': 'dessert', 'десерти': 'desserts',
+  'солодощі': 'sweets', 'салат': 'salad', 'салати': 'salads', 'гаряче': 'hot dishes', 'гарнір': 'side dish', 'сніданок': 'breakfast', 'обід': 'lunch',
+  'вечеря': 'dinner', 'продукти': 'groceries', 'нарізка': 'cold cuts and cheese', "м'ясна нарізка": 'cold cuts', 'сирна тарілка': 'cheese board',
+  'вода': 'water', 'газована вода': 'sparkling water', 'мінералка': 'mineral water', 'сік': 'juice', 'соки': 'juices', 'кола': 'cola',
+  'лимонад': 'lemonade', 'чай': 'tea', 'кава': 'coffee', 'молоко': 'milk', 'лід': 'ice', 'узвар': 'dried fruit punch', 'компот': 'fruit punch',
+  'вино': 'wine', 'біле вино': 'white wine', 'червоне вино': 'red wine', 'глінтвейн': 'mulled wine', 'ігристе': 'sparkling wine',
+  'шампанське': 'champagne', 'пиво': 'beer', 'сидр': 'cider', 'горілка': 'vodka', 'коньяк': 'cognac', 'віскі': 'whisky', 'джин': 'gin', 'ром': 'rum',
+  'тонік': 'tonic water', 'хліб': 'bread', 'багет': 'baguette', 'батон': 'white loaf', 'лаваш': 'lavash flatbread', 'булочки': 'buns',
+  'масло': 'butter', 'олія': 'oil', 'оливкова олія': 'olive oil', 'сир': 'cheese', 'твердий сир': 'hard cheese', 'творог': 'cottage cheese',
+  'творожний сир': 'cream cheese', 'крем-сир': 'cream cheese', 'сметана': 'sour cream', 'вершки': 'cream', 'йогурт': 'yoghurt', 'яйця': 'eggs',
+  'майонез': 'mayonnaise', 'кетчуп': 'ketchup', 'гірчиця': 'mustard', 'хрін': 'horseradish', 'соус': 'sauce', 'соуси': 'sauces',
+  'соєвий соус': 'soy sauce', "м'ясо": 'meat', 'курка': 'chicken', 'куряче філе': 'chicken breast', 'крильця': 'chicken wings', 'свинина': 'pork',
+  'яловичина': 'beef', 'індичка': 'turkey', 'качка': 'duck', 'фарш': 'mince', 'ковбаса': 'sausage', 'ковбаски': 'sausages', 'сосиски': 'frankfurters',
+  'шинка': 'ham', 'бекон': 'bacon', 'сало': 'salo (cured pork fat)', 'риба': 'fish', 'червона риба': 'salmon', 'лосось': 'salmon', 'тунець': 'tuna',
+  'оселедець': 'herring', 'ікра': 'caviar', 'червона ікра': 'red caviar', 'креветки': 'prawns', 'морепродукти': 'seafood', 'овочі': 'vegetables',
+  'картопля': 'potatoes', 'картопля фрі': 'chips', 'пюре': 'mashed potatoes', 'морква': 'carrots', 'цибуля': 'onions', 'часник': 'garlic',
+  'буряк': 'beetroot', 'капуста': 'cabbage', 'огірки': 'cucumbers', 'огірок': 'cucumber', 'мариновані огірки': 'pickled gherkins',
+  'солоні огірки': 'pickled gherkins', 'помідори': 'tomatoes', 'помідор': 'tomato', 'перець': 'pepper', 'баклажани': 'aubergines',
+  'кукурудза': 'sweetcorn', 'горошок': 'peas', 'квасоля': 'beans', 'гриби': 'mushrooms', 'печериці': 'button mushrooms', 'оливки': 'olives',
+  'маслини': 'black olives', 'авокадо': 'avocado', 'зелень': 'fresh herbs', 'кріп': 'dill', 'петрушка': 'parsley', 'салатне листя': 'salad leaves',
+  'фрукти': 'fruit', 'ягоди': 'berries', 'мандарини': 'tangerines', 'апельсини': 'oranges', 'лимон': 'lemon', 'лимони': 'lemons', 'лайм': 'lime',
+  'яблука': 'apples', 'банани': 'bananas', 'виноград': 'grapes', 'ананас': 'pineapple', 'гранат': 'pomegranate', 'полуниця': 'strawberries',
+  'горіхи': 'nuts', 'сухофрукти': 'dried fruit', 'сіль': 'salt', 'цукор': 'sugar', 'спеції': 'spices', 'борошно': 'flour', 'рис': 'rice',
+  'гречка': 'buckwheat', 'макарони': 'pasta', 'мед': 'honey', 'варення': 'jam', 'чіпси': 'crisps', 'сухарики': 'croutons', 'попкорн': 'popcorn',
+  'печиво': 'biscuits', 'шоколад': 'chocolate', 'цукерки': 'sweets', 'торт': 'cake', 'морозиво': 'ice cream', 'мармелад': 'jelly sweets',
+  "олів'є": 'Olivier salad', 'шуба': 'layered herring and beetroot salad', 'оселедець під шубою': 'layered herring and beetroot salad',
+  'вінегрет': 'beetroot and vegetable salad', 'цезар': 'Caesar salad', 'грецький салат': 'Greek salad', 'холодець': 'meat in aspic',
+  'борщ': 'borscht', 'вареники': 'varenyky (dumplings)', 'пельмені': 'meat dumplings', 'голубці': 'stuffed cabbage rolls',
+  'деруни': 'potato pancakes', 'млинці': 'pancakes', 'плов': 'pilaf', 'шашлик': 'grilled meat skewers', 'котлети': 'meat patties', 'піца': 'pizza',
+  'суші': 'sushi', 'роли': 'sushi rolls', 'бургери': 'burgers', 'бутерброди': 'open sandwiches', 'брускети': 'bruschetta', 'канапе': 'canapés',
+  'тірамісу': 'tiramisu', 'чизкейк': 'cheesecake', 'кутя': 'kutia (sweet wheat pudding)', 'посуд': 'tableware',
+  'одноразовий посуд': 'disposable tableware', 'тарілки': 'plates', 'стакани': 'cups', 'склянки': 'glasses', 'келихи': 'wine glasses',
+  'виделки': 'forks', 'ложки': 'spoons', 'ножі': 'knives', 'серветки': 'napkins', 'трубочки': 'straws', 'скатертина': 'tablecloth',
+  'штопор': 'corkscrew', 'фольга': 'foil', 'пакети': 'bags', 'пакети для сміття': 'bin bags', 'паперові рушники': 'paper towels',
+  'туалетний папір': 'toilet paper', 'вугілля': 'charcoal', 'сірники': 'matches', 'декор': 'decorations', 'прикраси': 'decorations',
+  'кульки': 'balloons', 'свічки': 'candles', 'гірлянда': 'fairy lights', 'ялинка': 'Christmas tree', 'квіти': 'flowers', 'хлопавки': 'party poppers',
+  'бенгальські вогні': 'sparklers', 'феєрверк': 'fireworks', 'подарунок': 'gift', 'подарунки': 'gifts', 'листівка': 'card', 'музика': 'music',
+  'плейлист': 'playlist', 'колонка': 'speaker', 'ігри': 'games', 'настільні ігри': 'board games', 'караоке': 'karaoke', 'таксі': 'taxi',
+  'доставка': 'delivery', 'оренда': 'rent', 'оренда житла': 'accommodation', 'бензин': 'petrol', 'паркування': 'parking', 'квитки': 'tickets',
+  'прибирання': 'cleaning', 'інше': 'other', 'різне': 'miscellaneous', 'вдома': 'at home', 'у мене вдома': 'at my place', 'дача': 'country house',
+  'ресторан': 'restaurant', 'кафе': 'café', 'бар': 'bar',
+  'щось нарядне': 'something dressy', 'по домашнєму, але й по-багатому': 'homely, but with a touch of luxury', 'у іри': "at Ira's",
+  'додавайте свою музичку': 'add your own music', 'хліб на бутери (багети)': 'bread for sandwiches (baguettes)',
+  'фенсі новий рік': 'fancy New Year', 'крабовий': 'crab salad', 'крабовий салат': 'crab salad', 'крабові палички': 'crab sticks',
+  'огірки свіжі': 'fresh cucumbers', 'свіжі огірки': 'fresh cucumbers', 'мазік': 'mayo', 'буженина': 'roast pork', 'буженина запечена': 'roast pork',
+  'шпроти': 'smoked sprats', 'рибка на бутіки': 'fish for sandwiches',
+};
+
+function commonWord(text) {
+  const [, word, emoji] = text.trim().match(/^([\s\S]*?)((?:\s*[\p{Extended_Pictographic}\uFE0F\u200D])*)$/u);
+  const key = word.toLowerCase().replace(/[’ʼ`]/g, "'").replace(/\s+/g, ' ');
+  if (!Object.hasOwn(COMMON, key)) return null;
+  const english = COMMON[key];
+  return (word[0] === word[0].toLowerCase() ? english : english[0].toUpperCase() + english.slice(1)) + emoji;
 }
 
-// Готові варіанти зберігаються українською; власний текст користувача не перекладаємо.
+// Текст, введений людьми, у EN перекладає безкоштовний сервіс MyMemory просто з телефона.
+// У базі та полях редагування лишається оригінал.
+const TRANSLATIONS_KEY = 'hulyai_translations';
+const translations = new Map();
+try { for (const [text, english] of JSON.parse(localStorage.getItem(TRANSLATIONS_KEY)) || []) translations.set(text, english); } catch {}
+const requested = new Set();
+let queue = [];
+let onTranslated = () => {};
+
+function userText(text) {
+  if (lang !== 'en' || typeof text !== 'string' || !/[\u0400-\u04FF]/.test(text)) return text;
+  const common = commonWord(text);
+  if (common) return common;
+  if (typeof EN[text] === 'string') return EN[text];
+  if (translations.has(text)) return translations.get(text);
+  // Кожен текст запитуємо раз за сеанс: якщо переклад недоступний, показуємо оригінал.
+  if (!requested.has(text)) {
+    requested.add(text);
+    if (queue.push(text) === 1) setTimeout(translateQueue);
+  }
+  return text;
+}
+
+async function translateText(text) {
+  const response = await fetch(
+    'https://api.mymemory.translated.net/get?langpair=uk%7Cen-GB&q=' + encodeURIComponent(text),
+    { credentials: 'omit', referrerPolicy: 'no-referrer' }
+  );
+  const data = await response.json();
+  const english = data.responseData?.translatedText;
+  // Коли ліміт вичерпано, сервіс може повернути попередження замість перекладу.
+  if (Number(data.responseStatus) !== 200 || data.quotaFinished || !english || /^MYMEMORY WARNING/i.test(english)) {
+    throw new Error('Translation unavailable');
+  }
+  translations.set(text, english);
+}
+
+async function translateQueue() {
+  const texts = queue;
+  queue = [];
+  for (let i = 0; i < texts.length; i += 5) {
+    const results = await Promise.allSettled(texts.slice(i, i + 5).map(translateText));
+    if (results.every(result => result.status === 'rejected')) return;
+    onTranslated();
+    try { localStorage.setItem(TRANSLATIONS_KEY, JSON.stringify([...translations].slice(-500))); } catch {}
+  }
+}
+
+// date_time — вільний текст. Автоматично сформовану дату форматуємо самі, введену вручну перекладає MyMemory.
+function eventDateText(event) {
+  const { date_time: text, target_iso: iso } = event;
+  return text && iso && LANGS.some(l => formatEventDate(iso, l.id) === text) ? formatEventDate(iso) : userText(text);
+}
+
+// Готові варіанти зберігаються українською і мають переклад у словнику.
 function detailText(type, key, value) {
   const option = detailOptions(type, key).find(o => o.value === value);
   if (option) return t(option.label);
-  return key === 'gift_concept' && value?.startsWith('custom:') ? value.slice(7) : value;
+  return userText(key === 'gift_concept' && value?.startsWith('custom:') ? value.slice(7) : value);
 }
 
 function LangSwitch({ onChange }) {
@@ -678,10 +784,10 @@ async function api(action, params = {}) {
       const [username, setUsername] = useState(invite.username || '');
       const [error, setError] = useState('');
       const url = 'https://t.me/' + BOT_USERNAME + '/app?startapp=' + invite.code;
-      const message = t('Запрошую на «{title}» у Гуляй!', { title: invite.title }) + ' ' + url;
+      const message = t('Запрошую на «{title}» у Гуляй!', { title: userText(invite.title) }) + ' ' + url;
       const shareUrl = invite.username
         ? 'https://t.me/' + invite.username + '?text=' + encodeURIComponent(message)
-        : 'https://t.me/share/url?url=' + encodeURIComponent(url) + '&text=' + encodeURIComponent(t('Запрошую на «{title}» у Гуляй!', { title: invite.title }));
+        : 'https://t.me/share/url?url=' + encodeURIComponent(url) + '&text=' + encodeURIComponent(t('Запрошую на «{title}» у Гуляй!', { title: userText(invite.title) }));
       return (
         <div className="mb-3 space-y-2 rounded-2xl bg-zinc-100 p-3">
           <div className="flex items-center justify-between gap-2">
@@ -722,8 +828,9 @@ async function api(action, params = {}) {
     function EventLinkCard({ link, canEdit, onEdit }) {
       const url = eventLinkUrl(link?.url);
       if (!url && !canEdit) return null;
-      const title = link?.preview_enabled ? link.preview_title : null;
-      const description = link?.preview_enabled ? link.preview_description : null;
+      const label = userText(link?.label);
+      const title = link?.preview_enabled ? userText(link.preview_title) : null;
+      const description = link?.preview_enabled ? userText(link.preview_description) : null;
       return (
         <section className="bg-white/85 rounded-[26px] p-4 border border-white space-y-3">
           <div className="flex items-center justify-between gap-2">
@@ -745,9 +852,9 @@ async function api(action, params = {}) {
             }}>
             <Icon name="Link" size={17} className="mt-0.5 shrink-0 text-zinc-500" />
             <div className="min-w-0 flex-1 break-words">
-              <div className="text-sm font-semibold">{link.label || title || url.hostname}</div>
+              <div className="text-sm font-semibold">{label || title || url.hostname}</div>
               <div className="text-xs text-zinc-500">{url.hostname}</div>
-              {link.label && title && title !== link.label && <div className="mt-1 text-xs font-semibold">{title}</div>}
+              {label && title && title !== label && <div className="mt-1 text-xs font-semibold">{title}</div>}
               {description && <p className="mt-1 text-xs text-zinc-600">{description}</p>}
             </div>
             <Icon name="ExternalLink" size={14} className="mt-0.5 shrink-0 text-zinc-500" />
@@ -818,6 +925,11 @@ async function api(action, params = {}) {
     function App() {
       const [, setLangState] = useState(lang);
       const changeLang = next => { setLang(next); setLangState(next); };
+      const [, setTranslationsVersion] = useState(0);
+      useEffect(() => {
+        onTranslated = () => setTranslationsVersion(version => version + 1);
+        return () => { onTranslated = () => {}; };
+      }, []);
       const [tgUser, setTgUser] = useState(null);
       const [invite, setInvite] = useState(null);
       const [inviteError, setInviteError] = useState('');
@@ -1566,11 +1678,11 @@ async function api(action, params = {}) {
             <div className="mt-6 bg-white rounded-[28px] p-6 shadow-sm space-y-4">
               <p className="text-xs font-semibold text-zinc-500">{t('Запрошення на вечірку')}</p>
               {preview && <>
-                <h1 className="text-2xl font-bold break-words">{preview.title}</h1>
+                <h1 className="text-2xl font-bold break-words">{userText(preview.title)}</h1>
                 {preview.guest_name && <p className="text-sm text-zinc-700">{t('Персональне запрошення для {name}', { name: preview.guest_name })}</p>}
                 {preview.host_name && <p className="text-sm text-zinc-600">{t('Запрошує: {name}', { name: preview.host_name })}</p>}
-                {[['Коли', eventDateText(preview)], ['Де', preview.location], ['Дрескод', detailText(preview.event_type, 'dress_code', preview.dress_code)], ['Тема', detailText(preview.event_type, 'theme', preview.theme)]].filter(([, value]) => typeof value === 'string' && value).map(([label, value]) => <p key={label} className="text-sm break-words"><strong>{t(label)}: </strong>{value}</p>)}
-                {preview.invitation_message && <p className="text-sm whitespace-pre-wrap break-words">{preview.invitation_message}</p>}
+                {[['Коли', eventDateText(preview)], ['Де', userText(preview.location)], ['Дрескод', detailText(preview.event_type, 'dress_code', preview.dress_code)], ['Тема', detailText(preview.event_type, 'theme', preview.theme)]].filter(([, value]) => typeof value === 'string' && value).map(([label, value]) => <p key={label} className="text-sm break-words"><strong>{t(label)}: </strong>{value}</p>)}
+                {preview.invitation_message && <p className="text-sm whitespace-pre-wrap break-words">{userText(preview.invitation_message)}</p>}
                 {preview.status !== 'pending' && <p className="text-xs text-zinc-500">{t('Твоя відповідь:')} {t({accepted:'Йду', declined:'Не йду', maybe:'Можливо'}[preview.status])}</p>}
                 <button disabled={inviteBusy} onClick={() => respondInvite('accepted')} className="w-full py-3 rounded-full bg-zinc-900 text-white font-semibold disabled:opacity-50">{preview.status === 'accepted' ? t('Відкрити вечірку') : t('Йду')}</button>
                 {preview.status !== 'accepted' && <div className="flex gap-2">
@@ -1634,7 +1746,7 @@ async function api(action, params = {}) {
                 <div className="rounded-[28px] p-5 mb-4 border border-white shadow-sm relative overflow-hidden" style={{ background: 'linear-gradient(135deg, rgba(255,255,255,0.92) 0%, rgba(254,243,199,0.75) 55%, rgba(252,231,243,0.8) 100%)' }}>
                   <div className="flex items-center justify-between mb-3">
                     <div className="text-sm font-medium text-zinc-500 shrink-0">{t('Збираємось за')}</div>
-                    <span className="text-xs font-semibold text-zinc-700 bg-white/80 px-2.5 py-0.5 rounded-full">{EVENT_THEMES[countdownData.event.event_type]?.emoji} {countdownData.event.title}</span>
+                    <span className="text-xs font-semibold text-zinc-700 bg-white/80 px-2.5 py-0.5 rounded-full">{EVENT_THEMES[countdownData.event.event_type]?.emoji} {userText(countdownData.event.title)}</span>
                   </div>
                   <div className="grid grid-cols-3 gap-2.5 text-center">
                     {[{ v: countdownData.months, l: 'місяців' }, { v: countdownData.days, l: 'днів' }, { v: countdownData.hours, l: 'годин' }].map((c, idx) => (
@@ -1671,7 +1783,7 @@ async function api(action, params = {}) {
                             <div className={`w-12 h-12 rounded-2xl ${evTheme.cardAccent} flex items-center justify-center text-2xl shrink-0`}>{evTheme.emoji}</div>
                             <div>
                               <div className="flex items-center gap-2"><span className="text-[9px] font-medium px-1.5 py-0.5 rounded-full bg-zinc-100 text-zinc-500">{evCurr.code}</span></div>
-                              <h3 className="font-bold text-base text-zinc-900 mt-1">{ev.title}</h3>
+                              <h3 className="font-bold text-base text-zinc-900 mt-1">{userText(ev.title)}</h3>
                             </div>
                           </div>
                           <div className="flex items-center gap-1.5 shrink-0">
@@ -1755,7 +1867,7 @@ async function api(action, params = {}) {
                   <div className="flex items-center gap-3">
                     <div className="w-11 h-11 rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center shrink-0"><Icon name="Trash2" size={20} /></div>
                     <div>
-                      <h3 className="font-bold text-base text-zinc-900">{t('Видалити «{title}»?', { title: eventToDelete.title })}</h3>
+                      <h3 className="font-bold text-base text-zinc-900">{t('Видалити «{title}»?', { title: userText(eventToDelete.title) })}</h3>
                       <p className="text-xs text-zinc-500 mt-0.5">{t('Усі страви, списки покупок та витрати цієї вечірки зникнуть назавжди.')}</p>
                     </div>
                   </div>
@@ -1805,7 +1917,7 @@ async function api(action, params = {}) {
               </div>
             ) : (
               <div onClick={() => startEdit('title', activeEvent.title)} className="flex items-center gap-2 group cursor-pointer">
-                <h1 className="text-[26px] font-bold tracking-tight text-zinc-900 leading-tight">{activeEvent.title}</h1>
+                <h1 className="text-[26px] font-bold tracking-tight text-zinc-900 leading-tight">{userText(activeEvent.title)}</h1>
                 <Icon name="Pencil" size={14} className="text-zinc-400 opacity-0 group-hover:opacity-100 transition-opacity" />
               </div>
             )}
@@ -1831,14 +1943,14 @@ async function api(action, params = {}) {
               <div className="grid grid-cols-2 gap-2.5">
                 {[
                   { field: 'date_time', label: 'Коли', icon: 'Calendar', value: eventDateText(activeEvent), empty: 'Додати дату...' },
-                  { field: 'location', label: 'Локація', icon: 'MapPin', value: activeEvent.location, empty: 'Додати адресу...' },
+                  { field: 'location', label: 'Локація', icon: 'MapPin', value: userText(activeEvent.location), empty: 'Додати адресу...' },
                 ].map(box => (
                   <div key={box.field} className="bg-white/85 backdrop-blur-md rounded-[24px] p-3.5 border border-white">
                     <div className="flex items-center gap-1.5 text-zinc-400 text-[11px] font-semibold mb-1.5"><Icon name={box.icon} size={13} className="text-zinc-700" /><span>{t(box.label)}</span></div>
                     {editingField === box.field ? (
                       <div className="flex items-center gap-1"><input autoFocus value={tempFieldValue} onChange={e => setTempFieldValue(e.target.value)} className="text-xs font-semibold bg-zinc-100 rounded-lg px-2 py-1 w-full" /><button onClick={saveEdit} className="p-1 bg-zinc-900 text-white rounded-md"><Icon name="Check" size={12} /></button></div>
                     ) : (
-                      <div onClick={() => startEdit(box.field, box.value)} className="text-xs font-semibold text-zinc-900 cursor-pointer leading-snug">{box.value || t(box.empty)}</div>
+                      <div onClick={() => startEdit(box.field, activeEvent[box.field])} className="text-xs font-semibold text-zinc-900 cursor-pointer leading-snug">{box.value || t(box.empty)}</div>
                     )}
                   </div>
                 ))}
@@ -1950,7 +2062,7 @@ async function api(action, params = {}) {
                     <div key={dish.id} className="bg-white/85 backdrop-blur-md rounded-[26px] p-4 border border-white">
                       <div className="flex items-start justify-between gap-2 mb-3">
                         <div>
-                          <h3 className="font-bold text-base text-zinc-900">{dish.name} <button onClick={()=>editName('update_dish',dish)}><Icon name="Pencil" size={13}/></button></h3>
+                          <h3 className="font-bold text-base text-zinc-900">{userText(dish.name)} <button onClick={()=>editName('update_dish',dish)}><Icon name="Pencil" size={13}/></button></h3>
                           <div className="flex items-center gap-1.5 mt-1.5">
                             <span className="text-[11px] text-zinc-400">{t('Готує:')}</span>
                             <select value={dish.responsible_participant_id || ''} onChange={e=>plan('update_dish',{id:dish.id,responsible_participant_id:e.target.value||null})} className={`text-xs font-semibold px-2.5 py-0.5 rounded-full border cursor-pointer focus:outline-none ${chefColor.pill}`}>
@@ -1963,7 +2075,7 @@ async function api(action, params = {}) {
                       <div className="space-y-1.5 pt-2.5 border-t border-zinc-100">
                         {dishIngredients.map(ing => (
                           <div key={ing.id} className="flex items-center justify-between text-xs py-1.5 px-2.5 rounded-xl bg-zinc-50/90">
-                            <div className="flex items-center gap-2"><span className={`w-2 h-2 rounded-full ${ing.is_bought ? 'bg-emerald-500' : chefColor.dot}`} /><span className={ing.is_bought ? 'line-through text-zinc-400' : 'text-zinc-800 font-medium'}>{ing.name}</span></div>
+                            <div className="flex items-center gap-2"><span className={`w-2 h-2 rounded-full ${ing.is_bought ? 'bg-emerald-500' : chefColor.dot}`} /><span className={ing.is_bought ? 'line-through text-zinc-400' : 'text-zinc-800 font-medium'}>{userText(ing.name)}</span></div>
                             <div className="flex items-center gap-2"><span className="text-zinc-500 font-semibold">{amountText(ing)}</span><button onClick={()=>del('delete_shopping_item',ing.id)} className="text-zinc-300 hover:text-rose-500"><Icon name="X" size={13} /></button></div>
                           </div>
                         ))}
@@ -2031,14 +2143,14 @@ async function api(action, params = {}) {
                 return <div key={key} className={`bg-white/85 rounded-[22px] p-3.5 border border-white space-y-3 ${g.status==='bought'?'text-zinc-400':''}`}>
                   <div className="flex items-center gap-3 w-full min-w-0">
                     <button type="button" disabled={planningBusy} aria-label={t('Змінити статус усієї групи')} aria-pressed={g.status==='bought'} onClick={()=>plan('set_shopping_status',{item_ids:rows.map(i=>i.id),is_bought:g.status!=='bought'})} className="w-8 h-8 rounded-full border-2 border-zinc-300 shrink-0 flex items-center justify-center">{g.status==='bought'?<Icon name="Check" size={14}/>:g.status==='partial'?<span>−</span>:null}</button><button type="button" aria-expanded={open} onClick={()=>setExpandedGroups(prev=>({...prev,[key]:!open}))} className="flex flex-1 items-center gap-2 min-w-0 text-left">
-                    <span className="flex-1 min-w-0"><span className="block text-sm font-bold break-words">{g.name}</span><span className="block text-[10px] text-zinc-500">{t('{bought} із {total} придбано · Страв: {dishes}', { bought: rows.filter(i=>i.is_bought).length, total: rows.length, dishes: dishCount })}</span></span>
+                    <span className="flex-1 min-w-0"><span className="block text-sm font-bold break-words">{userText(g.name)}</span><span className="block text-[10px] text-zinc-500">{t('{bought} із {total} придбано · Страв: {dishes}', { bought: rows.filter(i=>i.is_bought).length, total: rows.length, dishes: dishCount })}</span></span>
                     <span className="text-sm font-bold text-right shrink-0">{total!=null?formatNumber(total):''} {t(UNITS[g.base_unit])|| (g.base_unit==='legacy'?'':g.base_unit)}</span><Icon name={open?'ChevronUp':'ChevronDown'} size={16}/>
                   </button></div>
                   {open&&<div className="border-t border-zinc-100 pt-2 space-y-3">{rows.map(item=>{
                     const buyer=getParticipant(item.responsible_participant_id);const col=participantColor(buyer);const dish=getDishName(item.dish_id);
                     return <div key={item.id} className={`flex items-center gap-2 border-b border-zinc-100 pb-2 last:border-0 ${item.is_bought?'text-zinc-400':''}`}>
                       <button type="button" disabled={planningBusy} aria-label={item.is_bought?t('Повернути до списку'):t('Позначити придбаним')} aria-pressed={!!item.is_bought} onClick={()=>handleToggleShoppingItem(item)} className={`w-8 h-8 rounded-full border-2 shrink-0 flex items-center justify-center ${item.is_bought?"bg-zinc-200 border-zinc-400":"border-zinc-300"}`}>{item.is_bought&&<Icon name="Check" size={14}/>}</button>
-                      <div className="flex-1 min-w-0"><div className="flex items-center gap-2"><span className="text-xs font-semibold break-words">{item.responsible_participant_id?buyer.display_name:t('Без покупця')}</span><button disabled={item.is_bought||planningBusy} aria-label={t('Редагувати позицію')} onClick={()=>{setItemDeleteConfirm(false);setItemEdit({id:item.id,name:item.name,dish_id:item.dish_id||'',responsible_participant_id:item.responsible_participant_id||'',quantity:String(item.quantity??''),unit:item.unit||'pcs'});}} className="text-zinc-500 disabled:opacity-30"><Icon name="Pencil" size={14}/></button></div><div className="text-[10px] text-zinc-500 break-words">{dish||t('Окрема покупка')} · {item.name}</div></div><strong className="text-xs shrink-0">{amountText(item)}</strong>
+                      <div className="flex-1 min-w-0"><div className="flex items-center gap-2"><span className="text-xs font-semibold break-words">{item.responsible_participant_id?buyer.display_name:t('Без покупця')}</span><button disabled={item.is_bought||planningBusy} aria-label={t('Редагувати позицію')} onClick={()=>{setItemDeleteConfirm(false);setItemEdit({id:item.id,name:item.name,dish_id:item.dish_id||'',responsible_participant_id:item.responsible_participant_id||'',quantity:String(item.quantity??''),unit:item.unit||'pcs'});}} className="text-zinc-500 disabled:opacity-30"><Icon name="Pencil" size={14}/></button></div><div className="text-[10px] text-zinc-500 break-words">{userText(dish)||t('Окрема покупка')} · {userText(item.name)}</div></div><strong className="text-xs shrink-0">{amountText(item)}</strong>
                     </div>;
                   })}</div>}
                 </div>;
@@ -2047,7 +2159,7 @@ async function api(action, params = {}) {
                 <div className="flex justify-between items-center"><strong>{t('Редагувати покупку')}</strong><button disabled={planningBusy} onClick={()=>setItemEdit(null)}><Icon name="X" size={20}/></button></div>
                 {planningError&&<p className="text-xs text-rose-700">{tError(planningError)}</p>}
                 <label className="block text-xs">{t('Назва')}<input className="block w-full bg-zinc-100 rounded-xl p-2 mt-1" value={itemEdit.name} onChange={e=>setItemEdit({...itemEdit,name:e.target.value})}/></label>
-                <label className="block text-xs">{t('Страва')}<select className="block w-full bg-zinc-100 rounded-xl p-2 mt-1" value={itemEdit.dish_id} onChange={e=>setItemEdit({...itemEdit,dish_id:e.target.value})}><option value="">{t('Без страви')}</option>{dishes.map(d=><option key={d.id} value={d.id}>{d.name}</option>)}</select></label>
+                <label className="block text-xs">{t('Страва')}<select className="block w-full bg-zinc-100 rounded-xl p-2 mt-1" value={itemEdit.dish_id} onChange={e=>setItemEdit({...itemEdit,dish_id:e.target.value})}><option value="">{t('Без страви')}</option>{dishes.map(d=><option key={d.id} value={d.id}>{userText(d.name)}</option>)}</select></label>
                 <label className="block text-xs">{t('Відповідальний за покупку')}<select className="block w-full bg-zinc-100 rounded-xl p-2 mt-1" value={itemEdit.responsible_participant_id} onChange={e=>setItemEdit({...itemEdit,responsible_participant_id:e.target.value})}><option value="">{t('Без покупця')}</option>{participants.filter(p=>p.is_active||p.id===itemEdit.responsible_participant_id).map(p=><option key={p.id} value={p.id}>{p.display_name}</option>)}</select></label>
                 <div style={{display:'grid',gridTemplateColumns:'minmax(0,1fr) minmax(0,1fr)',gap:8}}><label className="text-xs">{t('Кількість')}<input inputMode="decimal" disabled={['to_taste','as_needed'].includes(itemEdit.unit)} className="block w-full min-w-0 bg-zinc-100 rounded-xl p-2 mt-1" value={itemEdit.quantity} onChange={e=>setItemEdit({...itemEdit,quantity:e.target.value})}/></label><label className="text-xs">{t('Одиниця')}{unitSelect(itemEdit.unit,unit=>setItemEdit({...itemEdit,unit}))}</label></div>
                 <button disabled={planningBusy||!itemEdit.name.trim()} className="w-full bg-zinc-900 text-white rounded-xl p-3 text-sm" onClick={async()=>{try{const {id,name,dish_id,responsible_participant_id}=itemEdit;if(await plan('update_shopping_item',{id,name:name.trim(),dish_id:dish_id||null,responsible_participant_id:responsible_participant_id||null,...quantity(itemEdit.quantity,itemEdit.unit)}))setItemEdit(null);}catch(e){setPlanningError(e.message);}}}>{t('Зберегти')}</button>
@@ -2066,8 +2178,8 @@ async function api(action, params = {}) {
               {currentFinance&&<section className="bg-white/90 rounded-[26px] border border-white shadow-sm p-4 space-y-3"><h2 className="font-bold text-zinc-900">{t('Баланси')}</h2>{routes===null?<p className="text-sm text-zinc-600">{t('Не вдалося перевірити баланси. Онови список.')}</p>:<>{balanceRows.map(p=><div key={p.participant_id} className="flex items-center gap-2 border-b border-zinc-100 pb-3"><span className={`w-9 h-9 shrink-0 rounded-full flex items-center justify-center font-bold ${participantColor({id:p.participant_id}).avatar}`}>{p.display_name?.slice(0,1)||'?'}</span><div className="min-w-0 flex-1"><div className="font-semibold text-sm break-words">{p.display_name}{!p.is_active&&<span className="text-xs text-zinc-500"> · {t('неактивний')}</span>}</div><div className="text-xs text-zinc-500">{t('Сплачено {paid} · частка {share}', { paid: formatCents(p.paid_cents), share: formatCents(p.share_cents) })} {currency.symbol}</div></div><div className="text-right shrink-0"><div className={`font-bold text-sm ${p.balance_cents>0?'text-emerald-700':'text-zinc-800'}`}>{p.balance_cents>0?'+':''}{formatCents(p.balance_cents)} {currency.symbol}</div><div className="text-[10px] text-zinc-500">{p.balance_cents>0?t('Отримає'):p.balance_cents<0?t('Має повернути'):t('Розраховано')}</div></div></div>)}<h3 className="font-bold text-sm">{t('Як розрахуватися')}</h3>{routes.length===0?<p className="text-sm text-zinc-500">{t('Немає боргів.')}</p>:routes.map(route=><div key={route.from+'-'+route.to} className="flex flex-wrap items-center gap-2 bg-zinc-50 rounded-2xl p-3 text-xs"><span className={`rounded-full border px-2 py-1 break-all ${participantColor({id:route.from}).pill}`}>{balanceRows.find(p=>p.participant_id===route.from)?.display_name}</span><Icon name="ArrowRight" size={14}/><span className={`rounded-full border px-2 py-1 break-all ${participantColor({id:route.to}).pill}`}>{balanceRows.find(p=>p.participant_id===route.to)?.display_name}</span><strong className="ml-auto">{formatCents(route.cents)} {currency.symbol}</strong></div>)}</>}</section>}
               <h2 className="font-bold text-base text-zinc-900 px-1">{t('Історія витрат')}</h2>
               {currentFinance?.expenses?.length===0&&<div className="bg-white rounded-2xl p-4 text-sm text-zinc-500">{t('Ще немає витрат.')}</div>}
-              {currentFinance?.expenses?.map(e=>{const canEdit=!e.voided_at&&(canManageParticipants||e.author_profile_id===tgUser?.id||participants.some(p=>p.id===e.paid_by_participant_id&&p.profile_id===tgUser?.id));return <div key={e.id} className={`bg-white/90 rounded-[26px] border border-white shadow-sm p-4 space-y-3 ${e.voided_at?'opacity-60':''}`}><div className="flex justify-between gap-2"><div className="min-w-0 break-words font-semibold">{e.title}</div><div className="shrink-0 font-bold">{Number(e.amount).toFixed(2)} {currency.symbol}</div></div><div className="text-xs text-zinc-500"><span className={`inline-block rounded-full border px-2 py-1 ${participantColor(getParticipant(e.paid_by_participant_id)).pill}`}>{getParticipant(e.paid_by_participant_id).display_name}</span> · {e.expense_date}{e.voided_at?` · ${t('Скасовано')}`:''}</div>{e.comment&&<div className="text-xs break-words">{e.comment}</div>}<details className="text-xs text-zinc-600"><summary>{t('Розподіл')} ({e.splits.length})</summary>{e.splits.map(x=><div key={x.participant_id} className="flex justify-between py-1"><span className={`rounded-full border px-2 py-0.5 ${participantColor(getParticipant(x.participant_id)).pill}`}>{getParticipant(x.participant_id).display_name}</span><span>{(Number(x.share_cents)/100).toFixed(2)} {currency.symbol}</span></div>)}</details>{canEdit&&<div className="flex flex-wrap gap-2 text-xs"><button className="bg-zinc-100 rounded-full px-3 py-2 font-semibold" disabled={financeBusy} onClick={()=>openExpense(e)}>{t('Редагувати')}</button><button disabled={financeBusy} className="bg-rose-50 text-rose-700 rounded-full px-3 py-2 font-semibold" onClick={()=>{setExpenseForm(null);setFinanceError('');setVoidTarget(e);}}>{t('Скасувати витрату')}</button></div>}</div>})}
-              {voidTarget&&ReactDOM.createPortal(<div className="fixed inset-0 z-[100] bg-zinc-950/40 flex items-center justify-center p-4"><div className="bg-white rounded-[28px] w-full max-w-md p-5 space-y-3"><div className="font-semibold break-words">{t('Скасувати «{title}»?', { title: voidTarget.title })}</div>{financeError&&<div className="text-xs text-rose-600">{tError(financeError)}</div>}<button disabled={financeBusy} className="w-full bg-rose-600 text-white rounded-full py-3" onClick={()=>financeWrite('void_expense',{id:voidTarget.id,revision:voidTarget.revision})}>{t('Так, скасувати')}</button><button disabled={financeBusy} onClick={()=>setVoidTarget(null)} className="w-full bg-zinc-100 rounded-full py-3">{t('Назад')}</button></div></div>,document.body)}
+              {currentFinance?.expenses?.map(e=>{const canEdit=!e.voided_at&&(canManageParticipants||e.author_profile_id===tgUser?.id||participants.some(p=>p.id===e.paid_by_participant_id&&p.profile_id===tgUser?.id));return <div key={e.id} className={`bg-white/90 rounded-[26px] border border-white shadow-sm p-4 space-y-3 ${e.voided_at?'opacity-60':''}`}><div className="flex justify-between gap-2"><div className="min-w-0 break-words font-semibold">{userText(e.title)}</div><div className="shrink-0 font-bold">{Number(e.amount).toFixed(2)} {currency.symbol}</div></div><div className="text-xs text-zinc-500"><span className={`inline-block rounded-full border px-2 py-1 ${participantColor(getParticipant(e.paid_by_participant_id)).pill}`}>{getParticipant(e.paid_by_participant_id).display_name}</span> · {e.expense_date}{e.voided_at?` · ${t('Скасовано')}`:''}</div>{e.comment&&<div className="text-xs break-words">{userText(e.comment)}</div>}<details className="text-xs text-zinc-600"><summary>{t('Розподіл')} ({e.splits.length})</summary>{e.splits.map(x=><div key={x.participant_id} className="flex justify-between py-1"><span className={`rounded-full border px-2 py-0.5 ${participantColor(getParticipant(x.participant_id)).pill}`}>{getParticipant(x.participant_id).display_name}</span><span>{(Number(x.share_cents)/100).toFixed(2)} {currency.symbol}</span></div>)}</details>{canEdit&&<div className="flex flex-wrap gap-2 text-xs"><button className="bg-zinc-100 rounded-full px-3 py-2 font-semibold" disabled={financeBusy} onClick={()=>openExpense(e)}>{t('Редагувати')}</button><button disabled={financeBusy} className="bg-rose-50 text-rose-700 rounded-full px-3 py-2 font-semibold" onClick={()=>{setExpenseForm(null);setFinanceError('');setVoidTarget(e);}}>{t('Скасувати витрату')}</button></div>}</div>})}
+              {voidTarget&&ReactDOM.createPortal(<div className="fixed inset-0 z-[100] bg-zinc-950/40 flex items-center justify-center p-4"><div className="bg-white rounded-[28px] w-full max-w-md p-5 space-y-3"><div className="font-semibold break-words">{t('Скасувати «{title}»?', { title: userText(voidTarget.title) })}</div>{financeError&&<div className="text-xs text-rose-600">{tError(financeError)}</div>}<button disabled={financeBusy} className="w-full bg-rose-600 text-white rounded-full py-3" onClick={()=>financeWrite('void_expense',{id:voidTarget.id,revision:voidTarget.revision})}>{t('Так, скасувати')}</button><button disabled={financeBusy} onClick={()=>setVoidTarget(null)} className="w-full bg-zinc-100 rounded-full py-3">{t('Назад')}</button></div></div>,document.body)}
               {expenseForm&&ReactDOM.createPortal(<div className="fixed inset-x-0 top-0 z-[100] bg-zinc-950/40 flex items-center justify-center p-3" style={{height:"100dvh",maxHeight:"100vh",paddingBottom:"max(12px, env(safe-area-inset-bottom))"}}><div className="bg-white rounded-[28px] w-full max-w-md max-h-full min-h-0 flex flex-col overflow-hidden p-4 gap-3"><div className="flex justify-between font-bold shrink-0">{expenseForm.id?t('Редагувати витрату'):t('Нова витрата')}<button disabled={financeBusy} onClick={()=>{setExpenseForm(null);setFinanceError('');}}><Icon name="X" size={18}/></button></div><div className="flex-1 min-h-0 overflow-y-auto px-1" style={{WebkitOverflowScrolling:"touch",touchAction:"pan-y",overscrollBehaviorY:"contain"}}><fieldset disabled={financeBusy} className="min-w-0 space-y-3 text-sm"><label className="block">{t('Назва')}<input maxLength={150} value={expenseForm.title} onChange={e=>changeExpense({title:e.target.value})} className="block w-full bg-zinc-100 rounded-xl p-3"/></label><label className="block">{t('Сума')} ({currency.symbol})<input inputMode="decimal" value={expenseForm.amount} onChange={e=>changeExpense({amount:e.target.value})} className="block w-full bg-zinc-100 rounded-xl p-3"/></label><label className="block">{t('Хто заплатив')}<select value={expenseForm.payer} onChange={e=>changeExpense({payer:e.target.value})} className="block w-full bg-zinc-100 rounded-xl p-3">{financeParts.map(p=><option key={p.id} value={p.id}>{p.display_name}{!p.is_active?` (${t('неактивний')})`:''}</option>)}</select></label><label className="block">{t('Дата')}<input type="date" value={expenseForm.date} onChange={e=>changeExpense({date:e.target.value})} className="block w-full bg-zinc-100 rounded-xl p-3"/></label><label className="block">{t('Коментар')}<textarea maxLength={1000} value={expenseForm.comment} onChange={e=>changeExpense({comment:e.target.value})} className="block w-full bg-zinc-100 rounded-xl p-3"/></label><label className="block">{t('Розподіл')}<select value={expenseForm.mode} onChange={e=>changeExpense({mode:e.target.value,...(expenseForm.mode==='all'?{ids:[...new Set([...expenseForm.ids,...participants.filter(p=>p.is_active).map(p=>p.id)])]}:{})})} className="block w-full bg-zinc-100 rounded-xl p-3"><option value="all">{t('Порівну між усіма')}</option><option value="selected">{t('Порівну між обраними')}</option><option value="manual">{t('Власні суми')}</option></select></label>{financeParts.map(p=><div key={p.id} className="flex items-center gap-2"><label className="flex-1 flex gap-2 items-center"><input type="checkbox" checked={expenseForm.mode==='all'?(p.is_active||expenseForm.ids.includes(p.id)):expenseForm.ids.includes(p.id)} onChange={e=>{const ids=expenseForm.mode==='all'?[...new Set([...expenseForm.ids,...participants.filter(x=>x.is_active).map(x=>x.id)])]:expenseForm.ids;changeExpense({mode:expenseForm.mode==='all'?'selected':expenseForm.mode,ids:e.target.checked?[...new Set([...ids,p.id])]:ids.filter(x=>x!==p.id)});}}/>{p.display_name}{!p.is_active?` (${t('неактивний')})`:''}</label>{expenseForm.mode==='manual'&&expenseForm.ids.includes(p.id)&&<input aria-label={t('Частка {name}', { name: p.display_name })} inputMode="decimal" className="w-24 bg-zinc-100 rounded-xl p-2" value={expenseForm.shares[p.id]||''} onChange={e=>changeExpense({shares:{...expenseForm.shares,[p.id]:e.target.value}})}/>}</div>)}</fieldset></div>{financeError&&<div className="shrink-0 text-xs text-rose-600">{tError(financeError)}</div>}<button disabled={financeBusy} onClick={saveExpense} className="shrink-0 w-full bg-zinc-900 text-white rounded-full py-3 text-sm font-semibold">{financeBusy?t('Збереження…'):t('Зберегти')}</button></div></div>,document.body)}
             </div>
           )}
@@ -2085,7 +2197,7 @@ async function api(action, params = {}) {
                     <Icon name={copiedLink ? 'Check' : 'Copy'} size={15} /><span>{copiedLink ? t('Скопійовано!') : t('Скопіювати посилання')}</span>
                   </button>
                   {window.Telegram?.WebApp?.openTelegramLink && (
-                    <button onClick={() => window.Telegram.WebApp.openTelegramLink(`https://t.me/share/url?url=${encodeURIComponent(inviteLink)}&text=${encodeURIComponent(t('Го планувати «{title}» у Гуляй! 🎉', { title: activeEvent.title }))}`)} className="px-4 py-3 rounded-full bg-sky-500 text-white text-xs font-semibold flex items-center justify-center gap-1.5">
+                    <button onClick={() => window.Telegram.WebApp.openTelegramLink(`https://t.me/share/url?url=${encodeURIComponent(inviteLink)}&text=${encodeURIComponent(t('Го планувати «{title}» у Гуляй! 🎉', { title: userText(activeEvent.title) }))}`)} className="px-4 py-3 rounded-full bg-sky-500 text-white text-xs font-semibold flex items-center justify-center gap-1.5">
                       <Icon name="Share2" size={15} /><span>{t('В чат')}</span>
                     </button>
                   )}
